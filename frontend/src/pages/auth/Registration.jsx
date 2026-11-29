@@ -6,10 +6,9 @@ import { formatPersonName } from "../../utils/formInputs.js";
 import CharCount from "../../components/ui/CharCount.jsx";
 import OptionalMark from "../../components/ui/OptionalMark.jsx";
 import { LIMITS } from "../../utils/fieldLimits.js";
+import { studentNumberError } from "../../utils/studentNumber.js";
 
 const NAME_REGEX = /^[A-Za-z\s'-]+$/
-
-const STUDENT_NUMBER_REGEX = /^\d{4}-(100|200)-\d+$/
 
 const PASSWORD_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.#_-])[A-Za-z\d@$!%*?&.#_-]{8,}$/
@@ -324,8 +323,8 @@ function Step2({ data, setData, onNext, onBack }) {
     const e = {};
     if (!data.studentNo.trim()) {
       e.studentNo = "Student number is required.";
-    } else if (!STUDENT_NUMBER_REGEX.test(data.studentNo.trim())) {
-      e.studentNo = "Format must be YYYY-100-N or YYYY-200-N.";
+    } else if (studentNumberError(data.studentNo.trim())) {
+      e.studentNo = studentNumberError(data.studentNo.trim());
     }
 
     if (!data.yearLevel) {
@@ -351,7 +350,12 @@ function Step2({ data, setData, onNext, onBack }) {
 
   return (
     <>
-      <Field label="Student Number" required error={errors.studentNo}>
+      <Field
+        label="Student Number"
+        required
+        hint="Enrolled in 2021 or earlier? Enter your number exactly as printed on your ID, with or without dashes."
+        error={errors.studentNo}
+      >
         <input
           className={errors.studentNo ? inputError : inputNormal}
           placeholder="e.g. 2026-100-1234"

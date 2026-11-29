@@ -22,7 +22,7 @@ const { hasAccess } = require('../services/permissions.service')
 const { emitToOfficers, disconnectUser } = require('../realtime/socket')
 
 const {
-  isValidStudentNumber,
+  studentNumberError,
   isValidEmail,
   isCvsuEmail,
   isValidPassword,
@@ -328,8 +328,9 @@ const register = async (req, res) => {
     }
 
 
-    if (!isValidStudentNumber(studentNumber.trim())) {
-      return res.status(400).json({ message: 'Invalid student number format. Expected format: YYYY-NNN-N' })
+    const studentNumberProblem = studentNumberError(studentNumber.trim())
+    if (studentNumberProblem) {
+      return res.status(400).json({ message: studentNumberProblem })
     }
 
     if (hasCvsuEmail) {
@@ -778,13 +779,15 @@ const login = async (req, res) => {
 
     const trimmedIdentifier = identifier.trim()
 
-    const user = isValidStudentNumber(trimmedIdentifier)
+    // An email always has "@"; anything else is a student number, in
+    // whichever format the student's ID uses.
+    const user = trimmedIdentifier.includes('@')
       ? await prisma.user.findUnique({
-          where: { studentNumber: trimmedIdentifier },
+          where: { email: trimmedIdentifier.toLowerCase() },
           select: AUTH_USER_LOGIN_SELECT
         })
       : await prisma.user.findUnique({
-          where: { email: trimmedIdentifier.toLowerCase() },
+          where: { studentNumber: trimmedIdentifier },
           select: AUTH_USER_LOGIN_SELECT
         })
 

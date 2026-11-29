@@ -3,7 +3,7 @@ const { logError } = require('../utils/logger')
 const { ROLE_POSITION_LABELS, ALL_ROLES, YEAR_REP_TO_YEAR_LEVEL, MEMBERSHIP_USER_FILTER, NON_MEMBER_ROLES, ASSIGNABLE_OFFICER_ROLES, LEADERSHIP_ROLES, DEVELOPER_ROLE, positionLabel } = require('../utils/roles')
 const {
   VALID_MEMBER_STATUSES, VALID_SUFFIXES, VALID_YEAR_LEVELS,
-  isValidName, isValidEmail, isCvsuEmail, isValidStudentNumber, isValidSection, isValidSex,
+  isValidName, isValidEmail, isCvsuEmail, studentNumberError, isValidSection, isValidSex,
 } = require('../utils/validators')
 const { diffChanges } = require('../utils/changes')
 const { writeAuditLog } = require('../utils/auditLog')
@@ -372,7 +372,8 @@ const updateMemberInfo = async (req, res) => {
     if (!VALID_YEAR_LEVELS.includes(next.yearLevel)) errors.yearLevel = 'Choose a year level.'
     if (!isValidSection(next.section)) errors.section = 'Enter a section number from 1 to 99.'
     if (!isValidEmail(next.email) || next.email.length > 254) errors.email = 'Enter a valid email address.'
-    if (!isValidStudentNumber(next.studentNumber)) errors.studentNumber = 'Student number must look like 2023-100-123.'
+    const studentNumberProblem = studentNumberError(next.studentNumber)
+    if (studentNumberProblem) errors.studentNumber = studentNumberProblem
     if (Object.keys(errors).length) return res.status(400).json({ message: 'Check the highlighted fields.', errors })
 
     const before = {

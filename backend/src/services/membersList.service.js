@@ -1,6 +1,6 @@
 const prisma = require('../lib/prisma')
 const { logError } = require('../utils/logger')
-const { isValidStudentNumber } = require('../utils/validators')
+const { studentNumberError } = require('../utils/validators')
 const { MEMBERSHIP_USER_FILTER } = require('../utils/roles')
 const { approvePendingUser } = require('./memberApproval.service')
 
@@ -43,8 +43,9 @@ function validateMembersListRows(rows) {
     const lastName = typeof raw?.lastName === 'string' ? raw.lastName.trim().replace(/\s+/g, ' ') : ''
 
     if (!studentNumber && !lastName) return // blank line
-    if (!isValidStudentNumber(studentNumber)) {
-      invalid.push({ row, studentNumber, lastName, reason: 'Student number must look like 2023-100-123.' })
+    const studentNumberProblem = studentNumberError(studentNumber)
+    if (studentNumberProblem) {
+      invalid.push({ row, studentNumber, lastName, reason: studentNumberProblem })
     } else if (!lastName || lastName.length > 60 || !LAST_NAME_REGEX.test(lastName) || !normalizeLastName(lastName)) {
       invalid.push({ row, studentNumber, lastName, reason: 'Last name is missing or has invalid characters.' })
     } else if (entries.has(studentNumber) && normalizeLastName(entries.get(studentNumber)) !== normalizeLastName(lastName)) {
