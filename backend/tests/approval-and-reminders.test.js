@@ -99,6 +99,8 @@ stub('src/utils/email.js', {
 stub('src/services/notification.service.js', {
   notifyRegistrationApproved: async (userId) => { approvalNotices.push(userId) },
   notifyPaymentReminder: async (userId) => { reminderNotices.push(userId) },
+  notifyPaymentRemindersDone: async (userId, summary) => { reminderNotices.push({ officer: userId, ...summary }) },
+  MEMBER_PAYMENT_REMINDER_LINK: '/members/membership',
   notifyAnnouncement: async () => {},
   syncMemberApprovalNotifications: async () => {},
 })
@@ -272,24 +274,44 @@ test('payment reminders go only to the selected, eligible members', async () => 
   assert.equal((await call(paymentCtrl.sendBulkPaymentReminders, { body: {} })).statusCode, 400)
   assert.equal((await call(paymentCtrl.sendBulkPaymentReminders, { body: { memberIds: ['x'] } })).statusCode, 400)
 
-  const res = await call(paymentCtrl.sendBulkPaymentReminders, {
-    body: { memberIds: [memberOf(a).id, memberOf(b).id, memberOf(paid).id] },
-  })
-  assert.equal(res.statusCode, 200, res.body.message)
-  assert.equal(res.body.sentCount, 2)
+  const selection = { body: { memberIds: [memberOf(a).id, memberOf(b).id, memberOf(paid).id] } }
+  const res = await call(paymentCtrl.sendBulkPaymentReminders, selection)
+  // Answered right away; the emails go out after.
+  assert.equal(res.statusCode, 202, res.body.message)
+  assert.equal(res.body.queuedCount, 2)
   assert.equal(res.body.skippedCount, 1)
+  assert.match(res.body.message, /Sending payment reminders to 2 members\. You'll get a notification when they're done\. 1 skipped/)
+
+  // A second send while the first is still going is refused (no double emails).
+  const again = await call(paymentCtrl.sendBulkPaymentReminders, selection)
+  assert.equal(again.statusCode, 409)
+
+  await paymentCtrl.paymentRemindersInProgress()
   assert.deepEqual(emails.map((e) => e.to).sort(), [a.email, b.email].sort())
-  assert.deepEqual(reminderNotices.sort(), [a.id, b.id].sort())
+  const memberNotices = reminderNotices.filter((n) => typeof n === 'number')
+  assert.deepEqual(memberNotices.sort(), [a.id, b.id].sort())
   assert.equal(emails.some((e) => e.to === notSelected.email || e.to === paid.email), false)
+  // The officer hears when it's done, and the Activity Log has the run.
+  const done = reminderNotices.find((n) => n.officer !== undefined)
+  assert.equal(done.sentCount, 2)
+  assert.equal(done.failedCount, 0)
+  assert.equal(auditLogs.find((l) => l.action === 'PAYMENT_REMINDER_SENT').details.recipientCount, 2)
+
+  // Once finished, reminders can be sent again.
+  assert.equal((await call(paymentCtrl.sendBulkPaymentReminders, selection)).statusCode, 202)
+  await paymentCtrl.paymentRemindersInProgress()
 })
 
 test('a payment reminder is pinned with Important Announcements for 7 days', async () => {
   reset()
   const DAY = 24 * 60 * 60 * 1000
   db.notifications.push(
-    { id: 1, userId: 5, type: 'PAYMENT_REMINDER', title: 'Membership Payment Reminder', message: 'Pay', createdAt: new Date(Date.now() - 2 * DAY) },
-    { id: 2, userId: 5, type: 'PAYMENT_REMINDER', title: 'Old', message: 'Old', createdAt: new Date(Date.now() - 8 * DAY) },
-    { id: 3, userId: 6, type: 'PAYMENT_REMINDER', title: 'Someone else', message: 'x', createdAt: new Date() },
+    { id: 1, userId: 5, type: 'PAYMENT_REMINDER', link: '/members/membership', title: 'Membership Payment Reminder', message: 'Pay', createdAt: new Date(Date.now() - 2 * DAY) },
+    { id: 2, userId: 5, type: 'PAYMENT_REMINDER', link: '/members/membership', title: 'Old', message: 'Old', createdAt: new Date(Date.now() - 8 * DAY) },
+    { id: 3, userId: 6, type: 'PAYMENT_REMINDER', link: '/members/membership', title: 'Someone else', message: 'x', createdAt: new Date() },
+    // This user is also an officer who just sent reminders: that notice is newer,
+    // but it isn't their own reminder, so it's neither pinned nor hides it.
+    { id: 4, userId: 5, type: 'PAYMENT_REMINDER', link: '/officers/members-list', title: 'Payment reminders sent', message: '12 members reminded', createdAt: new Date() },
   )
   const res = await call(announcementCtrl.listImportantAnnouncements, { user: { id: 5, role: 'MEMBER', effectiveRole: 'MEMBER' } })
   assert.equal(res.body.announcements.length, 1)
@@ -303,7 +325,7 @@ test('the pinned payment reminder disappears once the member has paid', async ()
   reset()
   db.semesters.push({ id: 1, schoolYear: '2026-2027', semester: 'FIRST', isActive: true })
   const member = addUser({ studentNumber: '2023-100-1', lastName: 'A', status: 'APPROVED' })
-  db.notifications.push({ id: 1, userId: member.id, type: 'PAYMENT_REMINDER', title: 'Reminder', message: 'Pay', createdAt: new Date() })
+  db.notifications.push({ id: 1, userId: member.id, type: 'PAYMENT_REMINDER', link: '/members/membership', title: 'Reminder', message: 'Pay', createdAt: new Date() })
   const asMember = { user: { id: member.id, role: 'MEMBER', effectiveRole: 'MEMBER' } }
 
   assert.equal((await call(announcementCtrl.listImportantAnnouncements, asMember)).body.announcements.length, 1)

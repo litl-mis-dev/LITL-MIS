@@ -40,9 +40,11 @@ const DOCUMENT_CONTENT_TYPES = {
 const documentContentType = (originalName) =>
   DOCUMENT_CONTENT_TYPES[getExt(originalName)] ?? 'application/octet-stream'
 
-const MAX_DOCUMENT_SIZE_MB    = Number(process.env.DOCUMENTS_MAX_FILE_SIZE_MB) || 25
+// An upload is held in memory while it's stored, so the worst case per
+// request is files × size: 5 × 20 MB keeps it to about 100 MB.
+const MAX_DOCUMENT_SIZE_MB    = Number(process.env.DOCUMENTS_MAX_FILE_SIZE_MB) || 20
 const MAX_DOCUMENT_SIZE_BYTES = MAX_DOCUMENT_SIZE_MB * 1024 * 1024
-const MAX_FILES_PER_UPLOAD    = 10
+const MAX_FILES_PER_UPLOAD    = 5
 
 function getExt(originalName) {
   return path.extname(originalName).toLowerCase().replace(/^\./, '')
@@ -103,10 +105,13 @@ const uploadDocumentAsset = (req, res, next) => {
 const CERTIFICATE_MIME_TYPES = new Set([
   'image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf',
 ])
-const MAX_CERTIFICATE_SIZE_MB    = Number(process.env.CERTIFICATE_MAX_FILE_SIZE_MB) || 20
+// Print-quality certificate PNGs can be several MB. 10 files × 10 MB keeps
+// one upload to about 100 MB of memory; the Certification page sends larger
+// selections 10 at a time.
+const MAX_CERTIFICATE_SIZE_MB    = Number(process.env.CERTIFICATE_MAX_FILE_SIZE_MB) || 10
 const MAX_CERTIFICATE_SIZE_BYTES = MAX_CERTIFICATE_SIZE_MB * 1024 * 1024
 
-const MAX_CERTIFICATE_FILES = Number(process.env.CERTIFICATE_MAX_FILES) || 30
+const MAX_CERTIFICATE_FILES = Number(process.env.CERTIFICATE_MAX_FILES) || 10
 
 const multerCertificate = multer({
   storage: multer.memoryStorage(),
