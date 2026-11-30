@@ -454,7 +454,7 @@ export default function MembersList({ compact = false }) {
                 <div className="card__header">
                     <div>
                         <h2 className="card__title">{compact ? "Recent Members" : "All Members"}</h2>
-                        {(loading || error) && <p className="card__sub">{loading ? "Loading..." : error}</p>}
+                        {(loading || error) && <p className="card__sub">{loading ? "Loading…" : error}</p>}
                     </div>
                     {!compact && (
                         <div className="member-list-actions">
@@ -490,7 +490,7 @@ export default function MembersList({ compact = false }) {
                                 title="Download the Members List as a PDF (follows the Year Level and Section filters)"
                             >
                                 <DownloadIcon />
-                                <span>{isDownloadingList ? "Generating PDF..." : "Download Members List"}</span>
+                                <span>{isDownloadingList ? "Generating PDF…" : "Download Members List"}</span>
                             </button>
                             {/* Sending reminder emails is a Financial-module action
                                 (the backend authorizes it purely on FINANCIAL EDIT),
@@ -827,7 +827,7 @@ export default function MembersList({ compact = false }) {
                                 <button type="button" className="btn btn--outline"
                                     onClick={closeEdit} disabled={editSaving}>Cancel</button>
                                 <button aria-busy={editSaving} type="submit" className="btn btn--primary"
-                                    disabled={editSaving}>{editSaving ? "Saving..." : "Save Changes"}</button>
+                                    disabled={editSaving}>{editSaving ? "Saving…" : "Save Changes"}</button>
                             </div>
                         </form>
                     </div>
@@ -872,7 +872,7 @@ export default function MembersList({ compact = false }) {
                                 <textarea
                                     value={announcementMessage}
                                     onChange={e => setAnnouncementMessage(e.target.value)}
-                                    placeholder="Write the announcement details..."
+                                    placeholder="Write the announcement details…"
                                     rows={4}
                                     maxLength={LIMITS.announcementMessage}
                                     required
@@ -909,7 +909,7 @@ export default function MembersList({ compact = false }) {
                                 <button type="button" className="btn btn--outline"
                                     onClick={closeAnnouncementModal} disabled={isSendingAnnouncement}>Cancel</button>
                                 <button aria-busy={isSendingAnnouncement} type="submit" className="btn btn--primary"
-                                    disabled={isSendingAnnouncement}>{isSendingAnnouncement ? "Sending..." : "Send"}</button>
+                                    disabled={isSendingAnnouncement}>{isSendingAnnouncement ? "Sending…" : "Send"}</button>
                             </div>
                         </form>
                     </div>
@@ -959,7 +959,7 @@ export default function MembersList({ compact = false }) {
                     eyebrow="Membership Cards"
                     title="Download Membership Cards"
                     members={members}
-                    busyLabel="Generating membership cards..."
+                    busyLabel="Generating membership cards…"
                     submitLabel={(count, isAll) => isAll
                         ? "Download All Membership Cards"
                         : `Download ${count || ""} Membership Card${count === 1 ? "" : "s"}`}
@@ -974,7 +974,7 @@ export default function MembersList({ compact = false }) {
                     title="Send Payment Reminder"
                     members={reminderEligibleMembers}
                     emptyMessage="No unpaid members match your search or filters."
-                    busyLabel="Sending payment reminders..."
+                    busyLabel="Sending payment reminders…"
                     submitLabel={(count, isAll) => isAll
                         ? `Send Payment Reminder to All (${count})`
                         : `Send Payment Reminder${count ? ` (${count})` : ""}`}
@@ -1121,7 +1121,7 @@ function MemberInfoFields({ info, errors, onChange }) {
                 {errors.yearLevel && <span className="event-form__error">{errors.yearLevel}</span>}
             </label>
             {text("section", "Section", { maxLength: 2, inputMode: "numeric" })}
-            {text("studentNumber", "Student Number", { maxLength: 13, placeholder: "2023-100-123" })}
+            {text("studentNumber", "Student Number", { maxLength: 13, placeholder: "2026-100-1234" })}
             {text("email", "Email", { maxLength: LIMITS.email, type: "email" })}
         </>
     );

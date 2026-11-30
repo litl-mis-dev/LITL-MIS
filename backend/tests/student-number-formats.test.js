@@ -25,9 +25,9 @@ const { studentNumberError, isValidStudentNumber } = require(path.join(backend, 
 const { validateMembersListRows } = require(path.join(backend, 'src/services/membersList.service'))
 const auth = require(path.join(backend, 'src/controllers/auth.controller'))
 
-const NEW_ONLY = 'From 2022 onward, use the format 2023-100-123.'
-const OLD_YEARS = 'Use your student number as printed on your ID, e.g. 2020-100-123 or 2021104636.'
-const OTHER = 'Use your student number as printed on your ID, e.g. 2023-100-123 or 2021104636.'
+const NEW_ONLY = 'From 2022 onward, use the format 2026-100-1234.'
+const OLD_YEARS = 'Use your student number as printed on your ID, e.g. 2026-100-1234 or 202101234.'
+const OTHER = 'Use your student number as printed on your ID, e.g. 2026-100-1234 or 202101234.'
 
 // [number, expected error or null when valid]
 const CASES = [
@@ -43,6 +43,9 @@ const CASES = [
   ['2021-200-45', null],
   ['20211046', null],
   ['2021104636', null],
+  // The examples shown in the messages and placeholders are valid themselves.
+  ['2026-100-1234', null],
+  ['202101234', null],
   ['20201046361', null],
   ['2000123456', null],
   ['2021104', OLD_YEARS],

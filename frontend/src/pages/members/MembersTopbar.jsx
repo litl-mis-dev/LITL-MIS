@@ -259,7 +259,7 @@ export default function Topbar({ onMenuToggle, onNavigate, isCollapsed = false }
                 onClick={handleSignOut}
                 disabled={isSigningOut}
               >
-                {isSigningOut ? "Signing out..." : "Sign out"}
+                {isSigningOut ? "Signing out…" : "Sign out"}
               </button>
             </div>
           )}
@@ -270,7 +270,7 @@ export default function Topbar({ onMenuToggle, onNavigate, isCollapsed = false }
           <div className="dashboard-switch-transition" role="status" aria-live="polite">
             <div className="dashboard-switch-transition__panel">
               <span className="dashboard-switch-transition__spinner" aria-hidden="true" />
-              <span>Switching dashboard...</span>
+              <span>Switching dashboard…</span>
             </div>
           </div>
         </ModalPortal>

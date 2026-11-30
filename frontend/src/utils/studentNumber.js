@@ -13,11 +13,11 @@ export function studentNumberError(value) {
   if (STUDENT_NUMBER_REGEX.test(value)) return null;
   const year = /^\d{4}/.test(value) ? Number(value.slice(0, 4)) : null;
   if (year !== null && year >= NEW_FORMAT_FROM_YEAR) {
-    return "From 2022 onward, use the format 2023-100-123.";
+    return "From 2022 onward, use the format 2026-100-1234.";
   }
   if (year !== null && year >= OLDEST_OLD_FORMAT_YEAR) {
     if (OLD_STUDENT_NUMBER_REGEX.test(value)) return null;
-    return "Use your student number as printed on your ID, e.g. 2020-100-123 or 2021104636.";
+    return "Use your student number as printed on your ID, e.g. 2026-100-1234 or 202101234.";
   }
-  return "Use your student number as printed on your ID, e.g. 2023-100-123 or 2021104636.";
+  return "Use your student number as printed on your ID, e.g. 2026-100-1234 or 202101234.";
 }

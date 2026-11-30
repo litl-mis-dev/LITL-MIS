@@ -315,8 +315,8 @@ function getUpcomingEvents(events) {
 function getFundSummary(fundValues, isLoading) {
   if (isLoading) {
     return {
-      remainingFund: "Loading...",
-      totalFund: "Loading...",
+      remainingFund: "Loading…",
+      totalFund: "Loading…",
     };
   }
 
@@ -327,7 +327,7 @@ function getFundSummary(fundValues, isLoading) {
 }
 
 function formatSemester(semester, isLoading) {
-  if (isLoading) return "Loading...";
+  if (isLoading) return "Loading…";
   if (!semester) return "No active semester";
 
   return `${semester.schoolYear} - ${SEMESTER_LABELS[semester.semester] ?? semester.semester}`;

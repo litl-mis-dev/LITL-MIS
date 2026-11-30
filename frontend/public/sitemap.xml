@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Public pages only; member and officer pages need a sign-in (robots.txt). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://litltrece.me/</loc></url>
+  <url><loc>https://litltrece.me/login</loc></url>
+  <url><loc>https://litltrece.me/register</loc></url>
+</urlset>

@@ -113,7 +113,7 @@ export default function Membership() {
             <p className="member-membership-overview__eyebrow">Current Certificate</p>
             <h2 className="member-membership-overview__title">
               {loading
-                ? "Loading..."
+                ? "Loading…"
                 : latestDownloadable
                   ? `${latestDownloadable.semester} Semester, A.Y. ${latestDownloadable.academicYear}`
                   : "No certificate available"}
@@ -140,7 +140,7 @@ export default function Membership() {
             onClick={() => latestDownloadable && handleDownload(latestDownloadable)}
           >
             {downloadingId !== null && downloadingId === latestDownloadable?.id ? (
-              <span>Preparing PDF...</span>
+              <span>Preparing PDF…</span>
             ) : (
               <>
                 <DownloadIcon />
@@ -202,7 +202,7 @@ export default function Membership() {
               {loading && (
                 <tr>
                   <td colSpan="7" style={{ textAlign: "center", padding: "32px 16px", color: "var(--color-text-secondary, #6b7280)", fontSize: 13 }}>
-                    Loading membership history...
+                    Loading membership history…
                   </td>
                 </tr>
               )}

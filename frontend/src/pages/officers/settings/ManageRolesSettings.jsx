@@ -32,7 +32,7 @@ const PRESIDENT_ROLE = "PRESIDENT_ADMIN";
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function ManageRolesSettings() {
-    const { user } = useAuth();
+    const { user, refreshUser } = useAuth();
     const { canManageOfficers } = useRole();
     const isPresident = user?.role === PRESIDENT_ROLE;
 
@@ -112,16 +112,28 @@ export default function ManageRolesSettings() {
         const currentRole = member.role ?? "MEMBER";
         if (!canManageOfficers || !nextRole || nextRole === currentRole) return;
 
+        // Each officer role has one holder: the server moves it, and whoever
+        // held it becomes a regular member (officer.controller assignOfficerRole).
+        const previousHolder = roleHolder(members, nextRole, member.memberId);
+
         setSavingId(member.memberId);
         setMessage(""); setError("");
         try {
             await assignOfficerRole(member.memberId, nextRole);
-            setMembers((current) => current.map((item) =>
-                item.memberId === member.memberId ? { ...item, role: nextRole } : item
-            ));
-            setDraftRoles((current) => ({ ...current, [member.memberId]: nextRole }));
+            setMembers((current) => current.map((item) => {
+                if (item.memberId === member.memberId) return { ...item, role: nextRole };
+                if (item.memberId === previousHolder?.memberId) return { ...item, role: "MEMBER" };
+                return item;
+            }));
+            setDraftRoles((current) => ({
+                ...current,
+                [member.memberId]: nextRole,
+                ...(previousHolder ? { [previousHolder.memberId]: "" } : {}),
+            }));
             setEditingId(null);
             setMessage(`${member.name}'s role was updated.`);
+            // Handing over your own role ends your access to this page.
+            if (previousHolder && previousHolder.id === user?.id) await refreshUser();
         } catch (err) {
             setError(err.response?.data?.message ?? "Failed to update officer role.");
         } finally {
@@ -265,6 +277,8 @@ export default function ManageRolesSettings() {
                     isSaving={savingId === editingMember.memberId}
                     canManageOfficers={canManageOfficers}
                     isPresident={isPresident}
+                    currentHolder={roleHolder(members, draftRoles[editingMember.memberId], editingMember.memberId)}
+                    currentUserId={user?.id}
                     onDraftRoleChange={(role) => {
                         setDraftRoles((current) => ({
                             ...current,
@@ -287,7 +301,21 @@ export default function ManageRolesSettings() {
 // Permissions are loaded from the DB when the modal opens (and whenever the
 // selected role changes), and saved back scoped to that single role only.
 
-function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresident, onDraftRoleChange, onSave, onRemove, onCancel }) {
+// The other member who currently holds `role`, if any.
+function roleHolder(members, role, exceptMemberId) {
+    if (!role || role === "MEMBER") return null;
+    return members.find((item) => item.role === role && item.memberId !== exceptMemberId) ?? null;
+}
+
+// What saving a role change does, including who loses the role.
+function roleChangeMessage(member, role, holder, currentUserId) {
+    const assigned = `${member.name} will be assigned the ${ROLE_LABELS[role] ?? role} role, with that role's access.`;
+    if (!holder) return assigned;
+    if (holder.id === currentUserId) return `${assigned} You currently hold this role and will lose its access as soon as you save.`;
+    return `${assigned} ${holder.name} currently holds this role and will become a regular member.`;
+}
+
+function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresident, currentHolder, currentUserId, onDraftRoleChange, onSave, onRemove, onCancel }) {
     const currentRole = member.role ?? "MEMBER";
     const isChanged   = draftRole !== currentRole;
     const previewRole = draftRole || currentRole;
@@ -476,7 +504,7 @@ function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresi
                                     confirmLabel="Save Permissions"
                                     cancelLabel="Cancel"
                                 >
-                                    {isSavingPerms ? "Saving..." : "Save Permissions"}
+                                    {isSavingPerms ? "Saving…" : "Save Permissions"}
                                 </ConfirmActionButton>
                             </div>
                         )}
@@ -507,11 +535,11 @@ function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresi
                             disabled={!canManageOfficers || !draftRole || !isChanged}
                             busy={isSaving}
                             title="Change officer role?"
-                            message={`${member.name} will be assigned the ${ROLE_LABELS[draftRole] ?? draftRole} role, with that role's access.`}
+                            message={roleChangeMessage(member, draftRole, currentHolder, currentUserId)}
                             confirmLabel="Save Changes"
                             cancelLabel="Cancel"
                         >
-                            {isSaving ? "Saving..." : "Save Changes"}
+                            {isSaving ? "Saving…" : "Save Changes"}
                         </ConfirmActionButton>
                         )}
                     </div>

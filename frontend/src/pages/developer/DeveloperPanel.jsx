@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import ConfirmationDialog from "../../components/officers/ConfirmationDialog.jsx";
+import { confirmTone } from "../../utils/confirmTone.js";
 import LogoLoader from "../../components/LogoLoader";
 import {
     getDeveloperStatus, getDeveloperPendingUsers, developerApproveUser, developerRejectUser,
@@ -100,7 +101,7 @@ export default function DeveloperPanel() {
         });
     }
 
-    // Same as the officer and member account menus: "Signing out..." until done.
+    // Same as the officer and member account menus: "Signing out…" until done.
     async function handleSignOut() {
         setIsSigningOut(true);
         try {
@@ -128,7 +129,7 @@ export default function DeveloperPanel() {
                         aria-busy={isSigningOut}
                         className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-70"
                     >
-                        {isSigningOut ? "Signing out..." : "Sign out"}
+                        {isSigningOut ? "Signing out…" : "Sign out"}
                     </button>
                 </header>
 
@@ -219,6 +220,7 @@ export default function DeveloperPanel() {
                 title={confirm?.title}
                 message={confirm?.message}
                 confirmLabel={busy ? "Working…" : confirm?.label}
+                tone={confirmTone(confirm?.label)}
                 busy={busy}
                 onConfirm={() => !busy && confirm?.run()}
                 onCancel={() => !busy && setConfirm(null)}

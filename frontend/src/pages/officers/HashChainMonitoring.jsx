@@ -79,7 +79,7 @@ export default function HashChainMonitoring() {
 
     const alertLabel =
         !hasVerified ? "Not yet verified"
-        : isVerifying ? "Verifying..."
+        : isVerifying ? "Verifying…"
         : result?.status === "INTACT"
             ? `All ${result.totalLinks} link${result.totalLinks !== 1 ? "s" : ""} verified`
             : `Tampering detected — ${result.tamperedLinks.length} link${result.tamperedLinks.length !== 1 ? "s" : ""} affected`;
@@ -111,7 +111,7 @@ export default function HashChainMonitoring() {
                             disabled={isVerifying}
                             aria-busy={isVerifying}
                         >
-                            {isVerifying ? (<><Spinner /> Verifying...</>) : "Re-run verification"}
+                            {isVerifying ? (<><Spinner /> Verifying…</>) : "Re-run verification"}
                         </button>
                     </div>
                 </div>
@@ -125,7 +125,7 @@ export default function HashChainMonitoring() {
                 {isVerifying && (
                     <p style={{ padding: "16px 20px", fontSize: 13, color: "var(--color-text-secondary,#6b7280)", display: "flex", alignItems: "center", gap: 8 }}>
                         <Spinner />
-                        Re-deriving and comparing every hash in the chain — this may take a moment for large ledgers...
+                        Re-deriving and comparing every hash in the chain — this may take a moment for large ledgers…
                     </p>
                 )}
 

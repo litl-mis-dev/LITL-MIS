@@ -843,7 +843,7 @@ async function handleSaveAccess() {
                     </button>
                     <button aria-busy={isSaving} type="button" className="btn btn--primary"
                         onClick={handleSaveAccess} disabled={isSaving}>
-                        {isSaving ? "Saving..." : "Save Access"}
+                        {isSaving ? "Saving…" : "Save Access"}
                     </button>
                 </div>
             </div>

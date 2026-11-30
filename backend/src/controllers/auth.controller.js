@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt')
 const { generateOtp, hashOtp, compareOtp } = require('../utils/otp')
 const { generateVerificationToken } = require('../utils/token')
+const { normalizeAvatar } = require('../utils/avatarImage')
 const { sendOtpEmail } = require('../utils/email')
 const { verifyAuthToken, signResetToken, verifyResetToken, authCookieOptions, setAuthCookie, AUTH_COOKIE_NAME } = require('../utils/jwt')
 const { logError } = require('../utils/logger')
@@ -1413,16 +1414,17 @@ const uploadAvatar = async (req, res) => {
     if (!dataUrlMatch) {
       return res.status(400).json({ message: 'Invalid image format. Please upload a JPG, PNG, GIF, or WebP.' })
     }
-    const mimeType  = dataUrlMatch[1]
     const buffer    = Buffer.from(dataUrlMatch[2], 'base64')
 
     if (buffer.length > 2 * 1024 * 1024) {
       return res.status(400).json({ message: 'Image must be less than 2MB.' })
     }
 
+    let image
     try {
       const meta = await require('sharp')(buffer).metadata()
       if (!['jpeg', 'png', 'gif', 'webp'].includes(meta.format)) throw new Error('unsupported')
+      image = await normalizeAvatar(buffer)
     } catch {
       return res.status(400).json({ message: 'The uploaded file is not a valid image.' })
     }
@@ -1433,19 +1435,19 @@ const uploadAvatar = async (req, res) => {
     })
     if (!member) return res.status(404).json({ message: 'Member profile not found.' })
 
-    // Delete old avatar from R2 before replacing
-    if (member.avatarPath) {
-      await storageService.deleteFile(member.avatarPath).catch(() => {})
-    }
-
-    const ext         = (mimeType.split('/')[1] || 'jpg').replace('jpeg', 'jpg')
-    const storagePath = `profiles/${req.user.id}-${Date.now()}.${ext}`
-    const { path: uploadedPath, publicUrl } = await storageService.uploadFile(storagePath, buffer, mimeType)
+    const storagePath = `profiles/${req.user.id}-${Date.now()}.webp`
+    const { path: uploadedPath, publicUrl } = await storageService.uploadFile(storagePath, image, 'image/webp')
 
     await prisma.member.update({
       where: { userId: req.user.id },
       data:  { avatar: publicUrl, avatarPath: uploadedPath },
     })
+
+    // The old photo goes only once the new one is saved, so a failed upload
+    // never leaves the profile pointing at a deleted file.
+    if (member.avatarPath && member.avatarPath !== uploadedPath) {
+      await storageService.deleteFile(member.avatarPath).catch(() => {})
+    }
 
     return res.json({ message: 'Profile picture updated.', avatar: publicUrl })
   } catch (err) {

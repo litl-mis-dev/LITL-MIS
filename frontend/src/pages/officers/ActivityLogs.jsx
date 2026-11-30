@@ -115,7 +115,7 @@ export default function ActivityLogs() {
                         <h2 className="card__title">All System Activities</h2>
                         <p className="card__sub">
                             {loading
-                                ? "Loading..."
+                                ? "Loading…"
                                 : error
                                     ? error
                                     : `${pagination.total.toLocaleString()} recorded action${pagination.total !== 1 ? "s" : ""}`
@@ -212,7 +212,7 @@ export default function ActivityLogs() {
                             {loading && (
                                 <tr>
                                     <td colSpan="7" className="data-table__empty">
-                                        Loading activity logs...
+                                        Loading activity logs…
                                     </td>
                                 </tr>
                             )}

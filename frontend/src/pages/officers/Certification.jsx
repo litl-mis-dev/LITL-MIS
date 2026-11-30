@@ -696,7 +696,7 @@ function RevokeModal({ certificate, reason, onReasonChange, error, isSubmitting,
             <textarea
               value={reason}
               onChange={(event) => onReasonChange(event.target.value)}
-              placeholder="e.g. Issued in error, duplicate submission..."
+              placeholder="e.g. Issued in error, duplicate submission…"
               rows={3}
               maxLength={300}
               autoFocus

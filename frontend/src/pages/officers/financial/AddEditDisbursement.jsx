@@ -253,12 +253,12 @@ export default function AddDisbursement({ onSuccess, buttonLabel = 'Add Disburse
       {isOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-black/50 px-4 py-6">
-            <div className="max-h-[calc(100vh-108px)] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-2xl">
+            <div className="max-h-[calc(100vh-108px)] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="disbursement-modal-title">
 
               {/* Header */}
               <div className="flex items-start justify-between border-b border-gray-200 px-6 py-4">
                 <div>
-                  <h2 className="text-xl font-semibold text-gray-900">
+                  <h2 id="disbursement-modal-title" className="text-xl font-semibold text-gray-900">
                     {step === 'form' ? 'Add Disbursement' : 'Confirm Disbursement'}
                   </h2>
                   <p className="mt-1 text-sm text-gray-500">
@@ -414,7 +414,7 @@ export default function AddDisbursement({ onSuccess, buttonLabel = 'Add Disburse
                     </button>
                     <button aria-busy={isSubmitting} type="button" onClick={handleConfirmSubmit} disabled={!confirmEnabled}
                       className="rounded-md bg-(--primary) px-4 py-2 text-sm font-medium text-white hover:bg-(--primary-hover) disabled:cursor-not-allowed disabled:opacity-50">
-                      {isSubmitting ? 'Saving...' : 'Confirm Disbursement'}
+                      {isSubmitting ? 'Saving…' : 'Confirm Disbursement'}
                     </button>
                   </div>
                 </div>

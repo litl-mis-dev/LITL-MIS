@@ -201,7 +201,7 @@ export default function Events() {
         const scanner   = new Html5Qrcode(scannerElementId);
         const startDelay = window.setTimeout(() => startScanner(), 120);
 
-        setScannerError(""); setScannerStatus("Starting camera..."); setScanResult("");
+        setScannerError(""); setScannerStatus("Starting camera…"); setScanResult("");
 
         async function startScanner() {
             try {
@@ -591,7 +591,7 @@ export default function Events() {
                             {formError && <p className="event-form__error event-form__wide" role="alert">{formError}</p>}
                             <div className="member-modal__actions">
                                 <button type="button" className="btn btn--outline" onClick={() => setIsAddModalOpen(false)} disabled={isSaving}>Cancel</button>
-                                <button aria-busy={isSaving} type="submit" className="btn btn--primary" disabled={isSaving}>{isSaving ? "Creating..." : "Create"}</button>
+                                <button aria-busy={isSaving} type="submit" className="btn btn--primary" disabled={isSaving}>{isSaving ? "Creating…" : "Create"}</button>
                             </div>
                         </form>
                     </div>
@@ -759,7 +759,7 @@ export default function Events() {
                             {formError && <p className="event-form__error event-form__wide" role="alert">{formError}</p>}
                             <div className="member-modal__actions">
                                 <button type="button" className="btn btn--outline" onClick={closeEditEventModal} disabled={isSaving}>Cancel</button>
-                                <button aria-busy={isSaving} type="submit" className="btn btn--primary" disabled={isSaving}>{isSaving ? "Saving..." : "Save"}</button>
+                                <button aria-busy={isSaving} type="submit" className="btn btn--primary" disabled={isSaving}>{isSaving ? "Saving…" : "Save"}</button>
                             </div>
                         </form>
                     </div>

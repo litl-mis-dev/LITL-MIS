@@ -177,7 +177,7 @@ export default function EventAttendance() {
             disabled={loading || isDownloading || filteredRecords.length === 0}
             title="Download attendance as PDF"
           >
-            {isDownloading ? "Generating PDF..." : "Download PDF"}
+            {isDownloading ? "Generating PDF…" : "Download PDF"}
           </button>
           <button
             type="button"
@@ -195,7 +195,7 @@ export default function EventAttendance() {
             <h2 className="card__title">Scanned Attendees</h2>
             <p className="card__sub">
               {loading
-                ? "Loading..."
+                ? "Loading…"
                 : `${attendance.length} record${attendance.length === 1 ? "" : "s"} found. Sorted by Year, Section, then Name.`}
             </p>
           </div>

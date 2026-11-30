@@ -9,7 +9,7 @@ const scannerElementId = "officers-member-qr-reader";
 export default function MemberLookupModal({ members, onClose, onPaymentRecorded, onLoadPaymentHistory }) {
     const [scannerSessionKey, setScannerSessionKey] = useState(0);
     const [scannerError, setScannerError] = useState("");
-    const [scannerStatus, setScannerStatus] = useState("Starting camera...");
+    const [scannerStatus, setScannerStatus] = useState("Starting camera…");
     const [scanResult, setScanResult] = useState("");
     const [scannedMember, setScannedMember] = useState(null);
     const [paymentHistory, setPaymentHistory] = useState([]);
@@ -77,7 +77,7 @@ export default function MemberLookupModal({ members, onClose, onPaymentRecorded,
             setScannerError("");
             setPaymentHistory([]);
             setPaymentHistoryLoading(false);
-            setScannerStatus("Starting camera...");
+            setScannerStatus("Starting camera…");
             setScannerSessionKey((currentKey) => currentKey + 1);
         }, delayMs);
     }

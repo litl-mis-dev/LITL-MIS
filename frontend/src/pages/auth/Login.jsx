@@ -115,7 +115,7 @@ function Login() {
             </label>
 
             <button aria-busy={isSubmitting} type="submit" className="primary-button" disabled={isSubmitting}>
-              {isSubmitting ? 'Logging in...' : 'Log in'}
+              {isSubmitting ? 'Logging in…' : 'Log in'}
             </button>
 
             {message && <p className="form-message">{message}</p>}

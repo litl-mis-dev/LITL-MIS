@@ -125,7 +125,7 @@ export default function ArchiveSettings() {
     const membersNote = !members ? "" : members.source === "live" ? "current members" : members.memberListAvailable ? "at semester close" : "not recorded";
 
     let footer = "Select an academic year and semester to view archived records.";
-    if (archiveLoading) footer = "Loading archived records...";
+    if (archiveLoading) footer = "Loading archived records…";
     else if (loadError) footer = loadError;
     else if (data) {
         const label = data.semester.label;
@@ -139,7 +139,7 @@ export default function ArchiveSettings() {
     const renderSection = (title, result, countLabel, table, countOf = (rows) => rows.length) => (
         <>
             <div className="archive-list-heading">
-                <div><h3>{title}</h3><p aria-live="polite">{recordsLoading || !result ? "Loading..." : countLabel(countOf(result.rows))}</p></div>
+                <div><h3>{title}</h3><p aria-live="polite">{recordsLoading || !result ? "Loading…" : countLabel(countOf(result.rows))}</p></div>
             </div>
             {result?.error
                 ? <p className="archive-footer" role="alert">{result.error}</p>

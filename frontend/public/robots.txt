@@ -9,3 +9,5 @@ Disallow: /otp
 Disallow: /reset-password
 Disallow: /adviser-invite
 Disallow: /verify/
+
+Sitemap: https://litltrece.me/sitemap.xml

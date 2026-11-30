@@ -60,7 +60,7 @@ export default function PushBanner() {
             disabled={isEnabling}
             aria-busy={isEnabling}
           >
-            {isEnabling ? "Turning on..." : "Turn on"}
+            {isEnabling ? "Turning on…" : "Turn on"}
           </button>
         )}
         <button type="button" className="btn btn--outline" onClick={dismiss} disabled={isEnabling}>

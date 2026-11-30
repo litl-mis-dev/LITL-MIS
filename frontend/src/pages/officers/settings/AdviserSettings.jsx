@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ConfirmationDialog from "../../../components/officers/ConfirmationDialog.jsx";
+import { confirmTone } from "../../../utils/confirmTone.js";
 import LoadingState from "../../../components/ui/LoadingState.jsx";
 import {
     getAdvisers, inviteAdviser, resendAdviserInvite, revokeAdviserInvite,
@@ -267,6 +268,7 @@ export default function AdviserSettings() {
                 title={confirm?.title}
                 message={confirm?.message}
                 confirmLabel={busy ? "Working…" : confirm?.label}
+                tone={confirmTone(confirm?.label)}
                 busy={busy}
                 onConfirm={() => !busy && confirm?.run()}
                 onCancel={() => !busy && setConfirm(null)}

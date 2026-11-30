@@ -82,7 +82,7 @@ function ForgotPassword() {
           {error && <p className="form-message form-message-error">{error}</p>}
 
           <button aria-busy={isSubmitting} type="submit" className="primary-button" disabled={isSubmitting}>
-            {isSubmitting ? 'Sending code...' : 'Send verification code'}
+            {isSubmitting ? 'Sending code…' : 'Send verification code'}
           </button>
         </form>
 
