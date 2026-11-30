@@ -36,6 +36,8 @@ const prisma = require('./src/lib/prisma')
 const { defaultEmptyBody, jsonNotFound } = require('./src/middleware/request.middleware')
 const { pendingMigrations } = require('./src/utils/migrationStatus')
 const { logError } = require('./src/utils/logger')
+const { waitForBackgroundWork } = require('./src/utils/backgroundWork')
+const { paymentRemindersInProgress } = require('./src/controllers/payment.controller')
 
 const app = express()
 
@@ -158,6 +160,8 @@ const shutdown = (signal) => {
   const force = setTimeout(() => process.exit(1), 10000)
   force.unref()
   server.close(async () => {
+    const reminders = await waitForBackgroundWork(paymentRemindersInProgress(), 8000)
+    if (reminders === 'timed out') logError('Shutdown: payment reminders still sending', new Error('stopped before finishing'))
     try { await prisma.$disconnect() } catch { /* ignore */ }
     process.exit(0)
   })
