@@ -1,6 +1,7 @@
 const Decimal = require('decimal.js')
 const prisma = require('../lib/prisma')
 const { MEMBERSHIP_USER_FILTER } = require('../utils/roles')
+const { todayInOrgTimezone } = require('../utils/schedule')
 
 const MEMBERSHIP_FEE = new Decimal(100)
 
@@ -248,32 +249,32 @@ const parseAmount = (value) => {
   return parsed
 }
 
-const generateReference = async (type) => {
-  const prefix = type === 'disbursement' ? 'DIS' : 'RET'
-  const model  = type === 'disbursement' ? prisma.disbursement : prisma.returnFund
-
-  // Count all records (including archived) to get a starting point,
-  // then keep incrementing until we find a reference that doesn't exist yet.
-  // This handles gaps caused by failed transactions or deleted test records.
-  let count = await model.count()
-
-  while (true) {
-    count++
-    const candidate = `${prefix}-${String(count).padStart(3, '0')}`
-
-    const existing = await model.findUnique({
-      where: { reference: candidate },
-      select: { reference: true }
-    })
-
-    if (!existing) return candidate
-  }
+// "DIS-2026-11-30-3": the date the disbursement is recorded (Philippine
+// time) and its number within that month, which starts at 1 each month and
+// has no padding. Archived disbursements keep their numbers. Two officers
+// saving at once can pick the same number; the reference is unique, so the
+// second save fails and the caller retries it.
+const generateReference = async (db = prisma, now = new Date()) => {
+  const date = todayInOrgTimezone(now)
+  const monthPrefix = `DIS-${date.slice(0, 7)}-`
+  const sameMonth = await db.disbursement.findMany({
+    where: { reference: { startsWith: monthPrefix } },
+    select: { reference: true }
+  })
+  const highest = sameMonth.reduce((max, { reference }) => Math.max(max, Number(reference.split('-').pop()) || 0), 0)
+  return `DIS-${date}-${highest + 1}`
 }
+
+// A Return Fund shares its disbursement's date and number: DIS-… → RET-….
+const returnFundReference = (disbursementReference) => disbursementReference.replace(/^DIS-/, 'RET-')
+
+// Audit IDs follow the record they review: AUD-DIS-… or AUD-RET-….
+const auditDisplayId = (reference) => (reference ? `AUD-${reference}` : '')
 
 module.exports = {
   getTotalFund, getTurnoverAmount, getTotalDisbursed, getTotalReturnedByCategory,
   getCategoryFinancials, RETURNS_SUMMARY_INCLUDE, summarizeReturns,
   getTotalCategoryPercentage, getSemesterEndingBalance, getSemesterFlows, getFundReport,
-  parseAmount, generateReference,
+  parseAmount, generateReference, returnFundReference, auditDisplayId,
   MEMBERSHIP_FEE
 }

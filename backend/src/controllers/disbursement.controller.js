@@ -2,7 +2,7 @@ const Decimal = require('decimal.js')
 const prisma = require('../lib/prisma')
 const { logError } = require('../utils/logger')
 const {
-  getCategoryFinancials, parseAmount, generateReference, RETURNS_SUMMARY_INCLUDE, summarizeReturns,
+  getCategoryFinancials, parseAmount, generateReference, returnFundReference, RETURNS_SUMMARY_INCLUDE, summarizeReturns,
 } = require('../services/calculations.service')
 const { resolveReturnFundSignatories } = require('../services/signatory.service')
 const { writeAuditLog } = require('../utils/auditLog')
@@ -197,7 +197,7 @@ const createDisbursement = async (req, res) => {
         return null
       }
 
-      const reference = await generateReference('disbursement')
+      const reference = await generateReference(tx)
       const created = await tx.disbursement.create({
         data: {
           reference, name: name.trim(), amount: parsedAmount.toFixed(2),
@@ -219,7 +219,7 @@ const createDisbursement = async (req, res) => {
       // is recorded. It reaches the Auditor once something is returned.
       returnFund = await tx.returnFund.create({
         data: {
-          reference: await generateReference('returnFund'),
+          reference: returnFundReference(created.reference),
           amount: '0.00',
           disbursementId: created.id,
           autoForDisbursementId: created.id,
@@ -454,7 +454,7 @@ const recordAmountSpent = async (req, res) => {
             autoReturn = await tx.returnFund.create({
               data: {
                 ...data,
-                reference: await generateReference('returnFund'),
+                reference: returnFundReference(disbursement.reference),
                 disbursementId: id,
                 autoForDisbursementId: id,
                 semesterId: activeSemester.id,

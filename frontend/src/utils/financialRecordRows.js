@@ -52,6 +52,10 @@ export function mapDisbursementRow(d) {
   }
 }
 
+// References look like DIS-2026-11-30-3: the date recorded, then a number
+// that restarts each month (backend generateReference).
+export const REFERENCE_NOTE = 'The last number counts records within the month.'
+
 export const disbursementColumns = [
   { key: 'id', label: 'Reference' },
   { key: 'date', label: 'Date' },

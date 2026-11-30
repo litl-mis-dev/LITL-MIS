@@ -4,7 +4,7 @@ import AddDisbursement from './AddEditDisbursement.jsx'
 import FinancialRecordsTable, { SearchIcon } from './FinancialRecordsTable.jsx'
 import AmountSpentDialog from './AmountSpentDialog.jsx'
 import { downloadDisbursementCertificate, viewDisbursementCertificate } from '../../../utils/downloadDisbursementCertificate.js'
-import { mapDisbursementRow, disbursementColumns } from '../../../utils/financialRecordRows.js'
+import { mapDisbursementRow, disbursementColumns, REFERENCE_NOTE } from '../../../utils/financialRecordRows.js'
 import { listDisbursements, listCategories } from '../../../services/financial.service'
 import { useRole } from '../../../utils/useRole'
 import { getSocket } from '../../../services/socket'
@@ -144,6 +144,7 @@ export default function Disbursement({ showHeader = true }) {
             )}
           />
         )}
+        {!loading && !error && <p className="px-4 pb-3 text-xs text-gray-500">{REFERENCE_NOTE}</p>}
       </div>
 
       {amountSpentRow && (

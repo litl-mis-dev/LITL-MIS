@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import DashboardHeader from '../../../components/officers/DashboardHeader.jsx'
 import FinancialRecordsTable, { SearchIcon } from './FinancialRecordsTable.jsx'
 import { downloadReturnFundCertificate, viewReturnFundCertificate } from '../../../utils/downloadReturnFundCertificate.js'
-import { mapReturnFundRow, returnFundColumns } from '../../../utils/financialRecordRows.js'
+import { mapReturnFundRow, returnFundColumns, REFERENCE_NOTE } from '../../../utils/financialRecordRows.js'
 import { listReturnFunds } from '../../../services/financial.service'
 import { getSocket } from '../../../services/socket'
 import LoadingState from '../../../components/ui/LoadingState.jsx'
@@ -89,6 +89,7 @@ export default function Returning({ showHeader = true }) {
             canDownloadRow={(row) => !row.details.nothingReturnedYet}
           />
         )}
+        {!loading && !error && <p className="px-4 pb-3 text-xs text-gray-500">{REFERENCE_NOTE}</p>}
       </div>
     </>
   )

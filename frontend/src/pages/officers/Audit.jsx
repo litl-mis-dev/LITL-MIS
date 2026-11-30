@@ -73,7 +73,8 @@ function mapAuditRecord(audit) {
       name: [audit.reviewedBy.member?.firstName, audit.reviewedBy.member?.lastName].filter(Boolean).join(" ") || `Officer #${audit.reviewedBy.id}`,
       at: audit.reviewedAt,
     } : null),
-    displayId: isDisbursement ? `AUD-DIS-${source?.id}` : `AUD-RET-${source?.id}`,
+    // Follows the record it reviews: DIS-… → AUD-DIS-…, RET-… → AUD-RET-….
+    displayId: source?.reference ? `AUD-${source.reference}` : "",
     date: source?.createdAt,
     reference: source?.reference,
     item: activity,

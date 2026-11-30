@@ -28,7 +28,7 @@ function setup({ status = 'REVIEW', failNotification = false, activeYear = '2025
     '../utils/logger': { logError() {} },
     '../utils/auditLog': { writeAuditLog: async (log) => logs.push(log) },
     '../utils/auditActions': { AUDIT_ACTIONS: { AUDIT_CLEARED: 'CLEARED', AUDIT_STATUS_UPDATED: 'UPDATED' } },
-    '../services/calculations.service': { RETURNS_SUMMARY_INCLUDE: {}, summarizeReturns: () => ({}) },
+    '../services/calculations.service': { RETURNS_SUMMARY_INCLUDE: {}, summarizeReturns: () => ({}), auditDisplayId: (reference) => `AUD-${reference}` },
     '../utils/lastEdit': { withLastEdits: async (type, rows) => rows, latestEdits: async () => ({}) },
     '../services/notification.service': { notifyAuditStatusChanged: async () => {
       if (failNotification) throw new Error('Notification unavailable')
@@ -61,6 +61,8 @@ test('a concurrent status update cannot overwrite clearance', async () => {
   assert.equal(state.getAudit().status, 'CLEARED')
   assert.equal(state.updates.length, 1)
   assert.equal(state.logs.length, 1)
+  // The Activity Log names the audit by the record it reviews.
+  assert.equal(state.logs[0].details.displayId, 'AUD-DIS-5')
 })
 
 test('already cleared records remain locked', async () => {
