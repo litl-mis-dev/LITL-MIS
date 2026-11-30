@@ -198,7 +198,10 @@ main.auth-page {
   accent-color: #ef8315;
 }
 
-.auth-card input,
+/* Text fields only: radio buttons and checkboxes keep their own size, or the
+   42px height and focus ring stretch them into ovals. :where() keeps the
+   specificity of plain `.auth-card input`, so field-specific rules still win. */
+.auth-card input:where(:not([type="radio"], [type="checkbox"])),
 .auth-card select {
   width: 100%;
   min-height: 42px;
@@ -234,14 +237,14 @@ main.auth-page {
   padding-right: 34px;
 }
 
-.auth-card input:disabled,
+.auth-card input:where(:not([type="radio"], [type="checkbox"])):disabled,
 .auth-card select:disabled {
   color: #8b95a5;
   background-color: #f4f7fb;
   cursor: not-allowed;
 }
 
-.auth-card input:focus,
+.auth-card input:where(:not([type="radio"], [type="checkbox"])):focus,
 .auth-card select:focus {
   border-color: #ef8315 !important;
   box-shadow: 0 0 0 4px rgba(239, 131, 21, 0.14) !important;
