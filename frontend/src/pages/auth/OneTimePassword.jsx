@@ -278,7 +278,7 @@ const descriptionText =
           )}
 
           <button aria-busy={isSubmitting} type="submit" className="primary-button" disabled={isSubmitting}>
-            {isSubmitting ? 'Verifying...' : 'Verify code'}
+            {isSubmitting ? 'Verifying…' : 'Verify code'}
           </button>
 
           {/* Resend */}
@@ -300,7 +300,7 @@ const descriptionText =
                 cursor: resendCooldown > 0 ? 'not-allowed' : 'pointer',
               }}
             >
-              {isResending ? 'Sending...' : resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
+              {isResending ? 'Sending…' : resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
             </button>
           </p>
 

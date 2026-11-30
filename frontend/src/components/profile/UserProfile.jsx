@@ -657,7 +657,7 @@ export default function UserProfile({ variant = "member" }) {
                                         <input
                                             ref={emailInputRef}
                                             type="email"
-                                            placeholder="juan.delacruz@cvsu.edu.ph"
+                                            placeholder="litl.trece@cvsu.edu.ph"
                                             autoComplete="email"
                                             value={newEmail}
                                             onChange={(e) => { setNewEmail(e.target.value); setEmailErr(""); }}
@@ -669,7 +669,7 @@ export default function UserProfile({ variant = "member" }) {
                                     {emailErr && <p className="form-message form-message-error">{emailErr}</p>}
 
                                     <button aria-busy={emailLoading} type="submit" className="primary-button" disabled={emailLoading}>
-                                        {emailLoading ? "Sending code..." : "Send verification code"}
+                                        {emailLoading ? "Sending code…" : "Send verification code"}
                                     </button>
                                 </form>
 
@@ -746,7 +746,7 @@ export default function UserProfile({ variant = "member" }) {
                                     )}
 
                                     <button aria-busy={emailLoading} type="submit" className="primary-button" disabled={emailLoading}>
-                                        {emailLoading ? "Verifying..." : "Verify code"}
+                                        {emailLoading ? "Verifying…" : "Verify code"}
                                     </button>
 
                                     <p style={{ textAlign: "center", fontSize: 13, color: "#6d6d6d", marginTop: 20 }}>
@@ -764,7 +764,7 @@ export default function UserProfile({ variant = "member" }) {
                                                 cursor: resendCooldown > 0 ? "not-allowed" : "pointer",
                                             }}
                                         >
-                                            {isResending ? "Sending..." : resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : "Resend code"}
+                                            {isResending ? "Sending…" : resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : "Resend code"}
                                         </button>
                                     </p>
 

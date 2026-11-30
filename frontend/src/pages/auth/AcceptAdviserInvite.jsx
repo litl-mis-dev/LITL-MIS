@@ -129,7 +129,7 @@ export default function AcceptAdviserInvite() {
               </p>
 
               <button aria-busy={isSubmitting} type="submit" className="primary-button" disabled={isSubmitting}>
-                {isSubmitting ? 'Creating account...' : 'Create my account'}
+                {isSubmitting ? 'Creating account…' : 'Create my account'}
               </button>
               {error && <p className="form-message form-message-error">{error}</p>}
             </form>

@@ -153,7 +153,7 @@ export default function FundReport({ showHeader = true }) {
 
         {loading && (
           <p className="px-4 py-8 text-center text-sm text-gray-500">
-            Loading fund report...
+            Loading fund report…
           </p>
         )}
         {error && (

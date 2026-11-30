@@ -51,7 +51,7 @@ const OFFICER_PLACEHOLDERS = Array.from({ length: 4 }, (_, index) => ({
 }));
 
 const AFFILIATION_OPTIONS = [
-  { id: "member", label: "LITL Member", sublabel: "Student", placeholder: "e.g. 202310123 / BSIT 3-1", labelText: "Student Number / Section" },
+  { id: "member", label: "LITL Member", sublabel: "Student", placeholder: "e.g. 2026-100-1234 / BSIT 4-2", labelText: "Student Number / Section" },
   { id: "faculty", label: "Faculty / Instructor", sublabel: "CvSU Faculty", placeholder: "e.g. Department of Information Technology", labelText: "Department / College" },
   { id: "inside_org", label: "Inside Organization", sublabel: "CvSU Org / Council", placeholder: "e.g. CSG, YMG, ISIP, LYHR, etc.", labelText: "Organization / Council Name" },
   { id: "outside_org", label: "Outside Organization", sublabel: "External Partner", placeholder: "e.g. Company, Sponsor, Partner Org", labelText: "Company / Organization Name" },
@@ -351,7 +351,7 @@ export default function LandingPage() {
 
               <label>
                 <span>Email<RequiredMark /></span>
-                <input type="email" name="email" value={formData.email} onChange={handleFormChange} placeholder="your.email@example.com" maxLength={LIMITS.email} required />
+                <input type="email" name="email" value={formData.email} onChange={handleFormChange} placeholder="your.email@gmail.com" maxLength={LIMITS.email} required />
               </label>
 
               {(() => {
@@ -380,7 +380,7 @@ export default function LandingPage() {
 
               <label>
                 <span>Message<RequiredMark /></span>
-                <textarea name="message" value={formData.message} onChange={handleFormChange} placeholder="Write your message here..." maxLength={LIMITS.contactMessage} required />
+                <textarea name="message" value={formData.message} onChange={handleFormChange} placeholder="Write your message here…" maxLength={LIMITS.contactMessage} required />
                 <CharCount value={formData.message} max={LIMITS.contactMessage} />
               </label>
 
@@ -388,7 +388,7 @@ export default function LandingPage() {
               {formStatus.success && <p className="landing-form-alert landing-form-success">Message received. We will get back to you soon.</p>}
 
               <button aria-busy={formStatus.loading} type="submit" className="landing-primary-action" disabled={formStatus.loading}>
-                {formStatus.loading ? "Sending..." : "Send message"}
+                {formStatus.loading ? "Sending…" : "Send message"}
               </button>
             </form>
           </div>

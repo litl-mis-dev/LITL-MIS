@@ -165,12 +165,12 @@ export default function SemesterManager({ onSemesterChanged }) {
       {isOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-black/50 px-4 py-6">
-            <div className="max-h-[calc(100vh-108px)] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-2xl">
+            <div className="max-h-[calc(100vh-108px)] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="semester-modal-title">
 
               {/* Header */}
               <div className="flex items-start justify-between border-b border-gray-200 px-6 py-4">
                 <div>
-                  <h2 className="text-xl font-semibold text-gray-900">Semester Management</h2>
+                  <h2 id="semester-modal-title" className="text-xl font-semibold text-gray-900">Semester Management</h2>
                   <p className="mt-1 text-sm text-gray-500">
                     The system automatically determines the next academic period.
                   </p>
@@ -256,7 +256,7 @@ export default function SemesterManager({ onSemesterChanged }) {
                         <button aria-busy={isIniting} type="button" onClick={handleInitFirstSemester}
                           disabled={isIniting || initConfirm.trim() !== 'ACTIVATE' || !initSchoolYear.trim()}
                           className="rounded-md bg-(--primary) px-4 py-2 text-sm font-medium text-white hover:bg-(--primary-hover) disabled:cursor-not-allowed disabled:opacity-50">
-                          {isIniting ? 'Initializing...' : 'Initialize First Semester'}
+                          {isIniting ? 'Initializing…' : 'Initialize First Semester'}
                         </button>
                       </div>
                     )}
@@ -355,7 +355,7 @@ export default function SemesterManager({ onSemesterChanged }) {
                       <button aria-busy={isAdvancing} type="button" onClick={handleConfirmAdvance}
                         disabled={!confirmEnabled}
                         className="rounded-md bg-(--primary) px-4 py-2 text-sm font-medium text-white hover:bg-(--primary-hover) disabled:cursor-not-allowed disabled:opacity-50">
-                        {isAdvancing ? 'Processing...' : 'Confirm Activation'}
+                        {isAdvancing ? 'Processing…' : 'Confirm Activation'}
                       </button>
                     </div>
                   </div>

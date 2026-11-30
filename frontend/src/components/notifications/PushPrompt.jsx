@@ -45,7 +45,7 @@ export default function PushPrompt() {
         disabled={isEnabling}
         aria-busy={isEnabling}
       >
-        {isEnabling ? "Turning on..." : "Turn on notifications"}
+        {isEnabling ? "Turning on…" : "Turn on notifications"}
       </button>
     </div>
   );

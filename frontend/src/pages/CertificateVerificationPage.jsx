@@ -116,7 +116,7 @@ export default function CertificateVerificationPage() {
           {scannerOpen ? (
             <div className="landing-scanner">
               <div id="certificate-verification-reader" className="landing-scanner__reader" />
-              <p>{scannerMessage || "Starting camera..."}</p>
+              <p>{scannerMessage || "Starting camera…"}</p>
               <button type="button" className="landing-secondary-action" onClick={() => setScannerOpen(false)}>Cancel scan</button>
             </div>
           ) : (

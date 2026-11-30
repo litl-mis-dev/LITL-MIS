@@ -196,7 +196,7 @@ export default function MembershipPaymentSection({ member, paymentHistory, histo
                         <button aria-busy={isVerifying} type="button" className="btn btn--primary btn--sm"
                             disabled={isVerifying || isRecording}
                             onClick={handleRecordClick}>
-                            {isVerifying ? "Verifying..." : "Record Payment"}
+                            {isVerifying ? "Verifying…" : "Record Payment"}
                         </button>
                     </div>
                 </>
@@ -255,7 +255,7 @@ export default function MembershipPaymentSection({ member, paymentHistory, histo
                                 }}
                                 onClick={handleConfirm}
                                 disabled={isRecording}>
-                                {isRecording ? "Recording..." : "Confirm Payment"}
+                                {isRecording ? "Recording…" : "Confirm Payment"}
                             </button>
                         </div>
                     </div>

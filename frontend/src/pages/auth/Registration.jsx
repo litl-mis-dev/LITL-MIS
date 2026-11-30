@@ -350,12 +350,7 @@ function Step2({ data, setData, onNext, onBack }) {
 
   return (
     <>
-      <Field
-        label="Student Number"
-        required
-        hint="Enrolled in 2021 or earlier? Enter your number exactly as printed on your ID, with or without dashes."
-        error={errors.studentNo}
-      >
+      <Field label="Student Number" required error={errors.studentNo}>
         <input
           className={errors.studentNo ? inputError : inputNormal}
           placeholder="e.g. 2026-100-1234"
@@ -476,7 +471,7 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
       <Field label={data.hasCvsuEmail ? "CvSU Email" : "Personal Email"} required
         hint={ data.hasCvsuEmail ? "Use your official CvSU email." : "Use your personal email if you don't have a CvSU email." }
         error={data.hasCvsuEmail ? errors.cvsuEmail : errors.email} >
-        <IconInput type="email" placeholder={ data.hasCvsuEmail ? "juan.delacruz@cvsu.edu.ph" : "example@gmail.com"}
+        <IconInput type="email" placeholder={ data.hasCvsuEmail ? "litl.trece@cvsu.edu.ph" : "litl@gmail.com"}
           value={data.hasCvsuEmail ? data.cvsuEmail : data.email}
           error={data.hasCvsuEmail ? errors.cvsuEmail : errors.email}
           maxLength={254}

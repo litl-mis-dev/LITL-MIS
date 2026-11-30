@@ -70,7 +70,7 @@ export default function Events() {
             <span className="sr-only">Search events</span>
             <input
               type="search" maxLength={LIMITS.search}
-              placeholder="Search events..."
+              placeholder="Search events…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />

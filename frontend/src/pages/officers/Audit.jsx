@@ -316,7 +316,7 @@ export default function Audit() {
                 {loading && (
                   <tr>
                     <td colSpan={canAuditFinancials ? 11 : 10} className="data-table__empty">
-                      Loading automated audit records...
+                      Loading automated audit records…
                     </td>
                   </tr>
                 )}

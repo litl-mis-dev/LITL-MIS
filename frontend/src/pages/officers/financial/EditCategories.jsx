@@ -275,10 +275,10 @@ export default function EditCategories({ onSuccess, buttonLabel = 'Add Category'
       {isOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-(--z-modal) flex items-center justify-center bg-black/50 px-3 py-4 sm:px-4 sm:py-6">
-            <div className="max-h-[calc(100vh-92px)] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-2xl sm:max-h-[calc(100vh-108px)]">
+            <div className="max-h-[calc(100vh-92px)] w-full max-w-2xl overflow-y-auto rounded-lg bg-white shadow-2xl sm:max-h-[calc(100vh-108px)]" role="dialog" aria-modal="true" aria-labelledby="edit-categories-title">
               <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-4 py-4 sm:px-6">
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-900 sm:text-xl">{modalTitle}</h2>
+                  <h2 id="edit-categories-title" className="text-lg font-semibold text-gray-900 sm:text-xl">{modalTitle}</h2>
                   <p className="mt-1 text-sm text-gray-500">
                     {editOnly
                       ? 'Edit names and percentages, or add a new category below. To make room for a new one, lower other percentages first. The total must be exactly 100%, and a category can’t go below what it has already spent.'
@@ -401,7 +401,7 @@ export default function EditCategories({ onSuccess, buttonLabel = 'Add Category'
                     isOpen={isConfirmOpen}
                     title="Save category changes?"
                     message="Are you sure you want to save these fund category changes?"
-                    confirmLabel={isSubmitting ? 'Saving...' : 'Save'}
+                    confirmLabel={isSubmitting ? 'Saving…' : 'Save'}
                     busy={isSubmitting}
                     cancelLabel="Cancel"
                     onOpenChange={setIsConfirmOpen}
