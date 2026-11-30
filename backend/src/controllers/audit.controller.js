@@ -3,7 +3,7 @@ const { logError } = require('../utils/logger')
 const { writeAuditLog } = require('../utils/auditLog')
 const { AUDIT_ACTIONS } = require('../utils/auditActions')
 const { notifyAuditStatusChanged } = require('../services/notification.service')
-const { RETURNS_SUMMARY_INCLUDE, summarizeReturns } = require('../services/calculations.service')
+const { RETURNS_SUMMARY_INCLUDE, summarizeReturns, auditDisplayId } = require('../services/calculations.service')
 const { withLastEdits, latestEdits } = require('../utils/lastEdit')
 
 const VALID_STATUSES = ['PENDING', 'REVIEW', 'FOR_CLARIFICATION', 'CLEARED']
@@ -109,9 +109,7 @@ const reviewAudit = async (req, res) => {
       include: INCLUDE_DETAILS
     })
 
-    const displayId = audit.disbursementId
-      ? `AUD-DIS-${audit.disbursementId}`
-      : `AUD-RET-${audit.returnFundId}`
+    const displayId = auditDisplayId(updated.disbursement?.reference ?? updated.returnFund?.reference)
 
     await writeAuditLog({
       actorId: req.user.id,
