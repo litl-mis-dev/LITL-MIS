@@ -5,6 +5,14 @@ AddType application/manifest+json .webmanifest
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # The same files are also reachable as www.litltrece.me and as Hostinger's
+  # temporary *.hostingersite.com address. Sign-in only works on
+  # litltrece.me (the API accepts that origin only), so send them there.
+  RewriteCond %{HTTP_HOST} ^www\.litltrece\.me$ [NC,OR]
+  RewriteCond %{HTTP_HOST} \.hostingersite\.com$ [NC]
+  RewriteRule ^ https://litltrece.me%{REQUEST_URI} [R=301,L]
+
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
