@@ -10,6 +10,7 @@ import {
     verifyEmailChange,
 } from "../../services/auth.service.js";
 import "../../assets/styles/auth/LoginOTP.css";
+import { LIMITS } from "../../utils/fieldLimits.js";
 import RequiredMark from "../ui/RequiredMark.jsx";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -546,7 +547,7 @@ export default function UserProfile({ variant = "member" }) {
                             <label className="dash-form__field">
                                 <span>Current Password<RequiredMark /></span>
                                 <div style={{ position: "relative" }}>
-                                    <input type={showCurPw ? "text" : "password"} name="currentPassword" maxLength={72}
+                                    <input type={showCurPw ? "text" : "password"} name="currentPassword" maxLength={LIMITS.password}
                                         value={pwForm.currentPassword} onChange={handlePwInput}
                                         autoComplete="current-password" disabled={pwLoading}
                                         style={{ paddingRight: 40 }} />
@@ -561,7 +562,7 @@ export default function UserProfile({ variant = "member" }) {
                             <label className="dash-form__field">
                                 <span>New Password<RequiredMark /></span>
                                 <div style={{ position: "relative" }}>
-                                    <input type={showNewPw ? "text" : "password"} name="newPassword" maxLength={72}
+                                    <input type={showNewPw ? "text" : "password"} name="newPassword" maxLength={LIMITS.password}
                                         value={pwForm.newPassword} onChange={handlePwInput}
                                         autoComplete="new-password" placeholder="Minimum 8 characters"
                                         disabled={pwLoading} style={{ paddingRight: 40 }} />
@@ -578,7 +579,7 @@ export default function UserProfile({ variant = "member" }) {
                             <label className="dash-form__field">
                                 <span>Confirm New Password<RequiredMark /></span>
                                 <div style={{ position: "relative" }}>
-                                    <input type={showConPw ? "text" : "password"} name="confirmNewPassword" maxLength={72}
+                                    <input type={showConPw ? "text" : "password"} name="confirmNewPassword" maxLength={LIMITS.password}
                                         value={pwForm.confirmNewPassword} onChange={handlePwInput}
                                         autoComplete="new-password" placeholder="Re-enter your new password"
                                         disabled={pwLoading} style={{ paddingRight: 40 }} />
@@ -661,7 +662,7 @@ export default function UserProfile({ variant = "member" }) {
                                             autoComplete="email"
                                             value={newEmail}
                                             onChange={(e) => { setNewEmail(e.target.value); setEmailErr(""); }}
-                                            maxLength={254}
+                                            maxLength={LIMITS.email}
                                             required
                                         />
                                     </label>

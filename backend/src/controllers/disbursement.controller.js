@@ -1,5 +1,6 @@
 const Decimal = require('decimal.js')
 const prisma = require('../lib/prisma')
+const { LIMITS } = require('../utils/validators')
 const { logError } = require('../utils/logger')
 const {
   getCategoryFinancials, parseAmount, generateReference, returnFundReference, RETURNS_SUMMARY_INCLUDE, summarizeReturns,
@@ -106,8 +107,8 @@ const createDisbursement = async (req, res) => {
       errors.name = 'Name is required.'
     } else if (name.trim().length < 2) {
       errors.name = 'Name must be at least 2 characters.'
-    } else if (name.trim().length > 50) {
-      errors.name = 'Name must not exceed 50 characters.'
+    } else if (name.trim().length > LIMITS.disbursementField) {
+      errors.name = `Name must not exceed ${LIMITS.disbursementField} characters.`
     } else if (!TEXT_ONLY.test(name.trim())) {
       errors.name = 'Name must contain letters only — no numbers or special characters.'
     }
@@ -116,8 +117,8 @@ const createDisbursement = async (req, res) => {
       errors.purposeOfFund = 'Purpose of fund is required.'
     } else if (purposeOfFund.trim().length < 5) {
       errors.purposeOfFund = 'Purpose must be at least 5 characters.'
-    } else if (purposeOfFund.trim().length > 50) {
-      errors.purposeOfFund = 'Purpose must not exceed 50 characters.'
+    } else if (purposeOfFund.trim().length > LIMITS.disbursementField) {
+      errors.purposeOfFund = `Purpose must not exceed ${LIMITS.disbursementField} characters.`
     } else if (!TEXT_ONLY.test(purposeOfFund.trim())) {
       errors.purposeOfFund = 'Purpose must contain letters only — no numbers or special characters.'
     }
@@ -126,8 +127,8 @@ const createDisbursement = async (req, res) => {
       errors.titleOfActivities = 'Title of activity is required.'
     } else if (titleOfActivities.trim().length < 2) {
       errors.titleOfActivities = 'Title must be at least 2 characters.'
-    } else if (titleOfActivities.trim().length > 50) {
-      errors.titleOfActivities = 'Title must not exceed 50 characters.'
+    } else if (titleOfActivities.trim().length > LIMITS.disbursementField) {
+      errors.titleOfActivities = `Title must not exceed ${LIMITS.disbursementField} characters.`
     } 
     
 
@@ -139,16 +140,16 @@ const createDisbursement = async (req, res) => {
 
     if (!receivedBy?.trim()) {
       errors.receivedBy = 'Received By is required.'
-    } else if (receivedBy.trim().length > 50) {
-      errors.receivedBy = 'Must not exceed 50 characters.'
+    } else if (receivedBy.trim().length > LIMITS.disbursementField) {
+      errors.receivedBy = `Must not exceed ${LIMITS.disbursementField} characters.`
     } else if (!TEXT_ONLY.test(receivedBy.trim())) {
       errors.receivedBy = 'Must contain letters only — no numbers or special characters.'
     }
 
     if (!receivedByPosition?.trim()) {
       errors.receivedByPosition = 'Position is required.'
-    } else if (receivedByPosition.trim().length > 50) {
-      errors.receivedByPosition = 'Must not exceed 50 characters.'
+    } else if (receivedByPosition.trim().length > LIMITS.disbursementField) {
+      errors.receivedByPosition = `Must not exceed ${LIMITS.disbursementField} characters.`
     } else if (!TEXT_ONLY.test(receivedByPosition.trim())) {
       errors.receivedByPosition = 'Must contain letters only — no numbers or special characters.'
     }

@@ -29,8 +29,10 @@ const {
   isValidPassword,
   isValidSex,
   isValidName,
+  VALID_SUFFIXES,
   isValidSection,
-  isValidYearLevel
+  isValidYearLevel,
+  LIMITS
 } = require('../utils/validators')
 
 const prisma = require('../lib/prisma')
@@ -314,6 +316,10 @@ const register = async (req, res) => {
 
     if (middleName && !isValidName(middleName)) {
       return res.status(400).json({ message: 'Invalid middle name' })
+    }
+
+    if (suffix && !VALID_SUFFIXES.includes(suffix)) {
+      return res.status(400).json({ message: 'Invalid suffix' })
     }
 
     if (!isValidSex(sex)) {
@@ -781,8 +787,11 @@ const login = async (req, res) => {
     const trimmedIdentifier = identifier.trim()
 
     // An email always has "@"; anything else is a student number, in
-    // whichever format the student's ID uses.
-    const user = trimmedIdentifier.includes('@')
+    // whichever format the student's ID uses. Nothing longer than an email
+    // can match an account, so it's treated as unknown without a lookup.
+    const user = trimmedIdentifier.length > LIMITS.email
+      ? null
+      : trimmedIdentifier.includes('@')
       ? await prisma.user.findUnique({
           where: { email: trimmedIdentifier.toLowerCase() },
           select: AUTH_USER_LOGIN_SELECT

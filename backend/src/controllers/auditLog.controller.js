@@ -1,5 +1,6 @@
 const prisma = require('../lib/prisma')
 const { logError } = require('../utils/logger')
+const { LIMITS } = require('../utils/validators')
 const {
   AUDIT_ACTION_LABELS,
   AUDIT_ACTION_MODULE,
@@ -23,7 +24,7 @@ const listAuditLogs = async (req, res) => {
     // Repeated query params arrive as arrays — treat anything that isn't a
     // plain string as absent instead of letting it reach Prisma.
     const str = (value) => (typeof value === 'string' ? value : '')
-    const q            = str(req.query.q).trim()
+    const q            = str(req.query.q).trim().slice(0, LIMITS.search)
     const action       = str(req.query.action)
     const moduleFilter = str(req.query.module)
     const dateFrom     = str(req.query.dateFrom)

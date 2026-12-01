@@ -6,6 +6,9 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const test = require('node:test')
+
+// Events may be scheduled only this year or next, so tests use next year.
+const NEXT_YEAR = new Date().getFullYear() + 1
 const Decimal = require('decimal.js')
 
 const backend = path.resolve(__dirname, '..')
@@ -393,7 +396,7 @@ test('Return Funds cannot be added or archived by hand', async () => {
 
 // ── Events funded by a disbursement ──────────────────────────────────────────
 const eventBody = (extra) => ({
-  title: 'IT Week', date: '2099-01-10', time: '09:00', location: 'Gym', Proponent: 'LITL',
+  title: 'IT Week', date: `${NEXT_YEAR}-01-10`, time: '09:00', location: 'Gym', Proponent: 'LITL',
   description: 'Week of activities', access: ['Members'], ...extra,
 })
 
@@ -464,11 +467,11 @@ test('an event and its disbursement keep the same title when either is saved', a
 test('a funded event title follows the disbursement title length rule', async () => {
   const { category } = setup()
   await createDisbursement(category)
-  const long = 'A'.repeat(51)
+  const long = 'A'.repeat(256)
 
   let res = await call(eventCtrl.createEvent, { body: eventBody({ title: long, disbursementId: db.disbursements[0].id }) })
   assert.equal(res.statusCode, 400)
-  assert.equal(res.body.message, 'Event title must not exceed 50 characters.')
+  assert.equal(res.body.message, 'Event title must not exceed 255 characters.')
   assert.equal(db.events.length, 0)
 
   res = await call(eventCtrl.createEvent, { body: eventBody({ disbursementId: db.disbursements[0].id }) })

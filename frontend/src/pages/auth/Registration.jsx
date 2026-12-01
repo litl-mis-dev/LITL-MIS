@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import AuthHeader from '../../components/AuthHeader'
 import { registerUser, getPendingRegistration } from '../../services/auth.service'
 import { formatPersonName } from "../../utils/formInputs.js";
-import CharCount from "../../components/ui/CharCount.jsx";
 import OptionalMark from "../../components/ui/OptionalMark.jsx";
 import { LIMITS } from "../../utils/fieldLimits.js";
 import { studentNumberError } from "../../utils/studentNumber.js";
@@ -240,7 +239,6 @@ function Step1({ data, setData, onNext }) {
               }
             }}
           />
-          <CharCount value={data.firstName} max={LIMITS.name} />
         </Field>
         <Field label="Last Name" required error={errors.lastName}>
           <input
@@ -256,7 +254,6 @@ function Step1({ data, setData, onNext }) {
               }
             }}
           />
-          <CharCount value={data.lastName} max={LIMITS.name} />
         </Field>
       </div>
 
@@ -274,7 +271,6 @@ function Step1({ data, setData, onNext }) {
             }
           }}
         />
-        <CharCount value={data.middleName} max={LIMITS.name} />
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
@@ -355,7 +351,7 @@ function Step2({ data, setData, onNext, onBack }) {
           className={errors.studentNo ? inputError : inputNormal}
           placeholder="e.g. 2026-100-1234"
           value={data.studentNo}
-          maxLength={15}
+          maxLength={LIMITS.studentNumber}
           onChange={(e) => {
             const value = e.target.value;
             if (/^[0-9-]*$/.test(value)) {
@@ -450,7 +446,7 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
           error={errors.email}
           value={data.email}
           disabled={data.hasCvsuEmail}
-          maxLength={254}
+          maxLength={LIMITS.email}
           onChange={(e) => { setData({ ...data, email: e.target.value }); setErrors({ ...errors, email: "" }); }}
         />
       </Field>  */}
@@ -462,7 +458,7 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
             placeholder="name@cvsu.edu.ph"
             error={errors.cvsuEmail}
             value={data.cvsuEmail}
-            maxLength={254}
+            maxLength={LIMITS.email}
             onChange={(e) => { setData({ ...data, cvsuEmail: e.target.value }); setErrors({ ...errors, cvsuEmail: "" }); }}
           />
         </Field>
@@ -474,7 +470,7 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
         <IconInput type="email" placeholder={ data.hasCvsuEmail ? "litl.trece@cvsu.edu.ph" : "litl@gmail.com"}
           value={data.hasCvsuEmail ? data.cvsuEmail : data.email}
           error={data.hasCvsuEmail ? errors.cvsuEmail : errors.email}
-          maxLength={254}
+          maxLength={LIMITS.email}
           onChange={(e) => {
             if (data.hasCvsuEmail) {
               setData({ ...data, cvsuEmail: e.target.value });
@@ -511,7 +507,7 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
             className={errors.password ? inputError : inputNormal}
             placeholder="Minimum 8 characters"
             value={data.password}
-            maxLength={72}
+            maxLength={LIMITS.password}
             onChange={(e) => {
               setData({ ...data, password: e.target.value })
               setErrors({ ...errors, password: "" })
@@ -538,7 +534,7 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
             className={errors.confirmPassword ? inputError : inputNormal}
             placeholder="Re-enter your password"
             value={data.confirmPassword}
-            maxLength={72}
+            maxLength={LIMITS.password}
             onChange={(e) => {
               setData({ ...data, confirmPassword: e.target.value })
               setErrors({ ...errors, confirmPassword: "" })

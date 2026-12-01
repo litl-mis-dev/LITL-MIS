@@ -26,6 +26,7 @@ function setup({ status = 'REVIEW', failNotification = false, activeYear = '2025
       },
     },
     '../utils/logger': { logError() {} },
+    '../utils/validators': require('../utils/validators'),
     '../utils/auditLog': { writeAuditLog: async (log) => logs.push(log) },
     '../utils/auditActions': { AUDIT_ACTIONS: { AUDIT_CLEARED: 'CLEARED', AUDIT_STATUS_UPDATED: 'UPDATED' } },
     '../services/calculations.service': { RETURNS_SUMMARY_INCLUDE: {}, summarizeReturns: () => ({}), auditDisplayId: (reference) => `AUD-${reference}` },

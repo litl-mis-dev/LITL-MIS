@@ -7,7 +7,7 @@ const { AUDIT_ACTIONS } = require('../utils/auditActions')
 const { sendAdviserInviteEmail } = require('../utils/email')
 const { disconnectUser } = require('../realtime/socket')
 const { ADVISER_ROLE, ADVISER_TITLE_LABELS, ADVISER_SEAT_LIMITS } = require('../utils/roles')
-const { isValidEmail, isCvsuEmail, isValidName, isValidPassword, isValidSex } = require('../utils/validators')
+const { isValidEmail, isCvsuEmail, isValidName, isValidPassword, isValidSex, VALID_SUFFIXES } = require('../utils/validators')
 
 // Advisers and the Department Chair join by invitation from the President —
 // never through the public student registration form. Seats are limited per
@@ -17,7 +17,6 @@ const { isValidEmail, isCvsuEmail, isValidName, isValidPassword, isValidSex } = 
 
 const INVITE_TTL_MS = 48 * 60 * 60 * 1000
 const SEAT_LOCK = 'litl_mis_adviser_seats'
-const SUFFIX_REGEX = /^[A-Za-z.]{1,10}$/
 
 const httpError = (status, message) => Object.assign(new Error(message), { status })
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
@@ -72,8 +71,9 @@ function parseNames(body) {
   const { firstName, lastName, suffix } = body ?? {}
   if (!isValidName(firstName)) throw httpError(400, 'Enter a valid first name.')
   if (!isValidName(lastName)) throw httpError(400, 'Enter a valid last name.')
-  if (suffix !== undefined && suffix !== null && suffix !== '' && !(typeof suffix === 'string' && SUFFIX_REGEX.test(suffix.trim()))) {
-    throw httpError(400, 'Enter a valid suffix (e.g. Jr., III).')
+  // Same list as registration and member edit (the forms offer it as a dropdown).
+  if (suffix !== undefined && suffix !== null && suffix !== '' && !(typeof suffix === 'string' && VALID_SUFFIXES.includes(suffix.trim()))) {
+    throw httpError(400, 'Choose a valid suffix.')
   }
   return {
     firstName: firstName.trim(),

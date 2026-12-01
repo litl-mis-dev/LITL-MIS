@@ -1121,7 +1121,7 @@ function MemberInfoFields({ info, errors, onChange }) {
                 {errors.yearLevel && <span className="event-form__error">{errors.yearLevel}</span>}
             </label>
             {text("section", "Section", { maxLength: 2, inputMode: "numeric" })}
-            {text("studentNumber", "Student Number", { maxLength: 13, placeholder: "2026-100-1234" })}
+            {text("studentNumber", "Student Number", { maxLength: LIMITS.studentNumber, placeholder: "2026-100-1234" })}
             {text("email", "Email", { maxLength: LIMITS.email, type: "email" })}
         </>
     );

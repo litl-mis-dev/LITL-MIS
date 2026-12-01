@@ -108,7 +108,50 @@ Node.js environment variables and redeploy. Until then
 
 ## Environment variables
 
-See `backend/.env.example` for the full list. Push notifications need
+The API (`backend/.env` locally, the Node.js environment variables on
+Hostinger) needs:
+
+```
+NODE_ENV=production
+DATABASE_URL=
+JWT_SECRET=
+RESET_TOKEN_SECRET=
+QR_SIGNING_SECRET=
+FRONTEND_URL=
+TRUST_PROXY=1
+SMTP_HOST=smtp.hostinger.com
+SMTP_PORT=465
+SMTP_USER=
+SMTP_PASS=
+EMAIL_FROM=
+ORGANIZATION_EMAIL=
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=
+R2_PUBLIC_URL=
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_CONTACT_EMAIL=
+
+# Optional (defaults shown)
+# PORT=5000
+# DOCUMENTS_MAX_FILE_SIZE_MB=20
+# CERTIFICATE_MAX_FILE_SIZE_MB=10
+# CERTIFICATE_MAX_FILES=10
+# Only for prisma/seed.permissions.js: "true" lets it overwrite existing levels in production
+# SEED_RESET_PERMISSIONS=false
+```
+
+The frontend build (`frontend/.env`) needs the deployed API; production
+builds refuse localhost:
+
+```
+VITE_API_URL=https://api.litltrece.me/api
+VITE_SOCKET_URL=https://api.litltrece.me
+```
+
+Push notifications need
 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_CONTACT_EMAIL`
 (`npx web-push generate-vapid-keys` on your own computer); without them the API
 logs a warning at startup and push is off.

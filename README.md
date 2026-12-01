@@ -16,7 +16,7 @@ Files are stored in Cloudflare R2; email is sent through Hostinger SMTP.
 
 ```
 cd backend
-cp .env.example .env      # fill in the values
+#   create .env with the variables in docs/RUNBOOK.md (Environment variables)
 npm ci
 npx prisma migrate dev    # creates the schema in your local database
 npm run seed:permissions  # default role permissions

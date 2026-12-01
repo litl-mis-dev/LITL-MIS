@@ -34,6 +34,21 @@ export function minScheduleDate(originalDate) {
   return originalDate && originalDate < today ? originalDate : today;
 }
 
+// Events can be scheduled in the current year and the next one only, so the
+// range moves forward by itself every New Year (the server checks the same).
+export function maxScheduleDate() {
+  return `${Number(todayDateString().slice(0, 4)) + 1}-12-31`;
+}
+
+export function isBeyondScheduleYears(dateString) {
+  return Boolean(dateString) && dateString > maxScheduleDate();
+}
+
+export function scheduleYearsMessage() {
+  const year = Number(todayDateString().slice(0, 4));
+  return `Choose a date in ${year} or ${year + 1}.`;
+}
+
 // Title Case: capitalizes the first letter of every word and leaves the rest
 // as typed, so "juan dela cruz" → "Juan Dela Cruz" while "McDonald" and
 // "BSIT" stay as they are. Names also start a word after ' and - ("o'neil"
@@ -43,6 +58,10 @@ export function toTitleCase(value, { name = false } = {}) {
   const wordStart = name ? /(^|[\s'(/-])(\p{Ll})/gu : /(^|[\s(/])(\p{Ll})/gu;
   return String(value ?? "").replace(wordStart, (_, separator, letter) => separator + letter.toUpperCase());
 }
+
+// The name suffixes the server accepts (backend/src/utils/validators.js
+// VALID_SUFFIXES), offered as a dropdown wherever a name is entered.
+export const SUFFIX_OPTIONS = ["Jr.", "Sr.", "II", "III", "IV"];
 
 // A person's name, capitalized as it is typed (see toTitleCase).
 export function formatPersonName(value) {

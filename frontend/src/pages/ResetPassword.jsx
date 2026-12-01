@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { resetPassword } from '../services/auth.service'
 import '../assets/styles/auth/LoginOTP.css'
 import RequiredMark from '../components/ui/RequiredMark.jsx'
+import { LIMITS } from '../utils/fieldLimits.js'
 
 function EyeIcon({ visible }) {
   return (
@@ -221,7 +222,7 @@ function ResetPassword() {
                 type={showNew ? 'text' : 'password'}
                 placeholder="Enter new password"
                 autoComplete="new-password"
-                maxLength={72}
+                maxLength={LIMITS.password}
                 value={newPassword}
                 onChange={(e) => { setNewPassword(e.target.value); setError('') }}
                 required
@@ -246,7 +247,7 @@ function ResetPassword() {
                 type={showConfirm ? 'text' : 'password'}
                 placeholder="Re-enter new password"
                 autoComplete="new-password"
-                maxLength={72}
+                maxLength={LIMITS.password}
                 value={confirmNewPassword}
                 onChange={(e) => { setConfirmNewPassword(e.target.value); setError('') }}
                 required

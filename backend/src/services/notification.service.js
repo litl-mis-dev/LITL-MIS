@@ -5,6 +5,7 @@ const { sendPushToUser } = require('./push.service')
 const { loadPermissions } = require('./permissions.service')
 const { OFFICER_ROLES } = require('../utils/roles')
 const { todayInOrgTimezone, nextDateString, hourInOrgTimezone } = require('../utils/schedule')
+const { LIMITS } = require('../utils/validators')
 
 // ── Low-level helpers ───────────────────────────────────────────────────────
 
@@ -14,9 +15,17 @@ function pushTag(notification) {
   return notification.groupKey ? `group:${notification.groupKey}` : `notification:${notification.id}`
 }
 
+// A title fits its column: titles built around an event or announcement
+// title ("Reminder: … is tomorrow") are shortened with "…" when needed.
+function fitTitle(title) {
+  const text = String(title ?? '')
+  return text.length <= LIMITS.notificationTitle ? text : `${text.slice(0, LIMITS.notificationTitle - 1).trimEnd()}…`
+}
+
 // `awaitPush` waits for the push to be sent, so a batch of users finishes
 // (database work included) before the next one starts.
-async function createNotification({ userId, type, title, message, link = null, groupKey = null }, { awaitPush = false } = {}) {
+async function createNotification({ userId, type, title: rawTitle, message, link = null, groupKey = null }, { awaitPush = false } = {}) {
+  const title = fitTitle(rawTitle)
   const notification = await prisma.notification.create({
     data: { userId, type, title, message, link, groupKey },
   })
@@ -505,6 +514,7 @@ async function notifyAnnouncement(announcement) {
 }
 
 module.exports = {
+  fitTitle,
   createNotification,
   createNotificationForUsers,
   getUserIdsWithModuleAccess,

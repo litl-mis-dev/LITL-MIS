@@ -1,5 +1,6 @@
 const { logError } = require('../utils/logger')
 const { sendContactFormEmail } = require('../utils/email')
+const { LIMITS } = require('../utils/validators')
 
 const VALID_AFFILIATIONS = ['member', 'faculty', 'inside_org', 'outside_org']
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -15,13 +16,13 @@ const submitContactForm = async (req, res) => {
 
     if (!name?.trim()) {
       errors.name = 'Name is required.'
-    } else if (name.trim().length < 2 || name.trim().length > 100) {
-      errors.name = 'Name must be 2–100 characters.'
+    } else if (name.trim().length < 2 || name.trim().length > LIMITS.contactName) {
+      errors.name = `Name must be 2–${LIMITS.contactName} characters.`
     }
 
     if (!email?.trim()) {
       errors.email = 'Email is required.'
-    } else if (!EMAIL_REGEX.test(email.trim())) {
+    } else if (email.trim().length > LIMITS.email || !EMAIL_REGEX.test(email.trim())) {
       errors.email = 'Enter a valid email address.'
     }
 
@@ -29,22 +30,22 @@ const submitContactForm = async (req, res) => {
       errors.affiliation = 'Invalid affiliation.'
     }
 
-    if (organization && organization.trim().length > 100) {
-      errors.organization = 'Must not exceed 100 characters.'
+    if (organization && organization.trim().length > LIMITS.contactOrganization) {
+      errors.organization = `Must not exceed ${LIMITS.contactOrganization} characters.`
     }
 
     if (!subject?.trim()) {
       errors.subject = 'Subject is required.'
-    } else if (subject.trim().length < 3 || subject.trim().length > 150) {
-      errors.subject = 'Subject must be 3–150 characters.'
+    } else if (subject.trim().length < 3 || subject.trim().length > LIMITS.contactSubject) {
+      errors.subject = `Subject must be 3–${LIMITS.contactSubject} characters.`
     }
 
     if (!message?.trim()) {
       errors.message = 'Message is required.'
     } else if (message.trim().length < 10) {
       errors.message = 'Message must be at least 10 characters.'
-    } else if (message.trim().length > 2000) {
-      errors.message = 'Message must not exceed 2000 characters.'
+    } else if (message.trim().length > LIMITS.contactMessage) {
+      errors.message = `Message must not exceed ${LIMITS.contactMessage} characters.`
     }
 
     if (Object.keys(errors).length > 0) {

@@ -3,7 +3,7 @@ const { logError } = require('../utils/logger')
 const { ROLE_POSITION_LABELS, ALL_ROLES, YEAR_REP_TO_YEAR_LEVEL, MEMBERSHIP_USER_FILTER, NON_MEMBER_ROLES, ASSIGNABLE_OFFICER_ROLES, LEADERSHIP_ROLES, DEVELOPER_ROLE, positionLabel } = require('../utils/roles')
 const {
   VALID_MEMBER_STATUSES, VALID_SUFFIXES, VALID_YEAR_LEVELS,
-  isValidName, isValidEmail, isCvsuEmail, studentNumberError, isValidSection, isValidSex,
+  isValidName, isValidEmail, isCvsuEmail, studentNumberError, isValidSection, isValidSex, LIMITS,
 } = require('../utils/validators')
 const { diffChanges } = require('../utils/changes')
 const { writeAuditLog } = require('../utils/auditLog')
@@ -364,14 +364,14 @@ const updateMemberInfo = async (req, res) => {
     }
 
     const errors = {}
-    if (!isValidName(next.firstName)) errors.firstName = 'Enter a first name of 2 to 50 letters.'
-    if (next.middleName && !isValidName(next.middleName)) errors.middleName = 'The middle name must be 2 to 50 letters.'
-    if (!isValidName(next.lastName)) errors.lastName = 'Enter a last name of 2 to 50 letters.'
+    if (!isValidName(next.firstName)) errors.firstName = `Enter a first name of 2 to ${LIMITS.name} letters.`
+    if (next.middleName && !isValidName(next.middleName)) errors.middleName = `The middle name must be 2 to ${LIMITS.name} letters.`
+    if (!isValidName(next.lastName)) errors.lastName = `Enter a last name of 2 to ${LIMITS.name} letters.`
     if (next.suffix && !VALID_SUFFIXES.includes(next.suffix)) errors.suffix = 'Choose a valid suffix.'
     if (!isValidSex(next.sex)) errors.sex = 'Choose Male or Female.'
     if (!VALID_YEAR_LEVELS.includes(next.yearLevel)) errors.yearLevel = 'Choose a year level.'
     if (!isValidSection(next.section)) errors.section = 'Enter a section number from 1 to 99.'
-    if (!isValidEmail(next.email) || next.email.length > 254) errors.email = 'Enter a valid email address.'
+    if (!isValidEmail(next.email)) errors.email = 'Enter a valid email address.'
     const studentNumberProblem = studentNumberError(next.studentNumber)
     if (studentNumberProblem) errors.studentNumber = studentNumberProblem
     if (Object.keys(errors).length) return res.status(400).json({ message: 'Check the highlighted fields.', errors })

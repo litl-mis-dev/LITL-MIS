@@ -7,6 +7,7 @@ import { verifyCertificate } from "../services/certification.service.js";
 import { renderVerifiedMembershipCertificateImage } from "../utils/downloadMembershipCertificate.js";
 import LoadingState from "../components/ui/LoadingState.jsx";
 import RequiredMark from "../components/ui/RequiredMark.jsx";
+import { LIMITS } from "../utils/fieldLimits.js";
 
 export default function CertificateVerificationPage() {
   const { token = "" } = useParams();
@@ -129,7 +130,7 @@ export default function CertificateVerificationPage() {
               <form className="landing-verification-form" onSubmit={handleSubmit}>
                 <label htmlFor="certificate-id">Certificate ID<RequiredMark /></label>
                 <div>
-                  <input id="certificate-id" value={certificateId} onChange={(event) => { setCertificateId(event.target.value); setResult(null); }} placeholder="e.g. a1b2c3d4-..." autoComplete="off" autoFocus />
+                  <input id="certificate-id" value={certificateId} onChange={(event) => { setCertificateId(event.target.value); setResult(null); }} placeholder="e.g. a1b2c3d4-..." maxLength={LIMITS.certificateId} autoComplete="off" autoFocus />
                   <button aria-busy={isVerifying} type="submit" className="landing-primary-action" disabled={isVerifying}>{isVerifying ? "Verifying…" : "Verify"}</button>
                 </div>
               </form>

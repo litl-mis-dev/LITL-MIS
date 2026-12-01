@@ -29,10 +29,19 @@ function isWithinClassHours(value) {
     && value >= CLASS_HOURS_START && value <= CLASS_HOURS_END
 }
 
+// Events can be scheduled in the current year and the next one only (in
+// Philippine time), so the range moves forward by itself every New Year.
+function scheduleYears(now = new Date()) {
+  const year = Number(todayInOrgTimezone(now).slice(0, 4))
+  return { first: year, last: year + 1, lastDate: `${year + 1}-12-31` }
+}
+
 // Returns an error message, or null when the date/time may be used.
 function validateScheduleDate(value, now = new Date()) {
   if (!isValidDateString(value)) return 'Enter a valid date.'
   if (value < todayInOrgTimezone(now)) return 'The date must be today or a future date.'
+  const { first, last, lastDate } = scheduleYears(now)
+  if (value > lastDate) return `The date must be in ${first} or ${last}.`
   return null
 }
 
@@ -64,5 +73,5 @@ function hourInOrgTimezone(now = new Date()) {
 module.exports = {
   CLASS_HOURS_START, CLASS_HOURS_END,
   todayInOrgTimezone, timeInOrgTimezone, nextDateString, hourInOrgTimezone, isValidDateString, isWithinClassHours,
-  validateScheduleDate, validateScheduleTime,
+  scheduleYears, validateScheduleDate, validateScheduleTime,
 }

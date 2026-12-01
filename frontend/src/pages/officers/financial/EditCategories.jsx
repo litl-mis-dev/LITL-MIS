@@ -316,7 +316,7 @@ export default function EditCategories({ onSuccess, buttonLabel = 'Add Category'
                     <label className="block text-sm font-medium text-gray-700" htmlFor="percentage">Percentage</label>
                     <div className="mt-1 grid grid-cols-[minmax(0,1fr)_44px] gap-2">
                       <input id="percentage" name="percentage" type="text" inputMode="numeric"
-                        value={formData.percentage} onChange={handleTopFormChange} maxLength={3}
+                        value={formData.percentage} onChange={handleTopFormChange} maxLength={LIMITS.percentage}
                         className={`w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 ${isExceeded ? 'border-red-500 bg-red-50 text-red-700 focus:border-red-500 focus:ring-red-200' : 'border-gray-300 focus:border-orange-500 focus:ring-orange-200'}`}
                         placeholder="Enter percentage" />
                       <button type="button" onClick={handleAddCategory}
@@ -355,7 +355,7 @@ export default function EditCategories({ onSuccess, buttonLabel = 'Add Category'
                             type="text"
                             inputMode="numeric"
                             value={cat.percentage}
-                            maxLength={3}
+                            maxLength={LIMITS.percentage}
                             onChange={(e) => handleRowChange(cat.uid, 'percentage', e.target.value)}
                             className="w-full rounded border border-gray-200 px-2 py-1 text-sm text-right outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200"
                           />
@@ -384,6 +384,7 @@ export default function EditCategories({ onSuccess, buttonLabel = 'Add Category'
                   <input
                     type="text"
                     value={confirmText}
+                    maxLength={'CONFIRM'.length}
                     onChange={e => setConfirmText(e.target.value)}
                     placeholder="CONFIRM"
                     className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"

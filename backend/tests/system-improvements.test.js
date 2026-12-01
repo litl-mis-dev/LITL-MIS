@@ -124,6 +124,20 @@ test('past dates are rejected; today and future dates are allowed', () => {
   assert.match(schedule.validateScheduleDate('2026-02-30'), /valid date/)
 })
 
+test('event dates must be in the current year or the next one, moving forward every New Year', () => {
+  const in2026 = new Date('2026-06-15T04:00:00Z')
+  assert.deepEqual(schedule.scheduleYears(in2026), { first: 2026, last: 2027, lastDate: '2027-12-31' })
+  assert.equal(schedule.validateScheduleDate('2026-12-31', in2026), null)
+  assert.equal(schedule.validateScheduleDate('2027-12-31', in2026), null)
+  assert.equal(schedule.validateScheduleDate('2028-01-01', in2026), 'The date must be in 2026 or 2027.')
+  assert.equal(schedule.validateScheduleDate('2030-05-01', in2026), 'The date must be in 2026 or 2027.')
+  // 16:30 UTC on Dec 31 is already Jan 1 in the Philippines, so 2028 opens.
+  const newYearManila = new Date('2026-12-31T16:30:00Z')
+  assert.deepEqual(schedule.scheduleYears(newYearManila), { first: 2027, last: 2028, lastDate: '2028-12-31' })
+  assert.equal(schedule.validateScheduleDate('2028-12-31', newYearManila), null)
+  assert.match(schedule.validateScheduleDate('2029-01-01', newYearManila), /2027 or 2028/)
+})
+
 test('only class hours (07:00–22:00) are accepted', () => {
   for (const ok of ['07:00', '12:30', '22:00']) assert.equal(schedule.validateScheduleTime(ok), null, ok)
   for (const bad of ['06:59', '22:01', '23:00', '7:00', 'noon']) assert.notEqual(schedule.validateScheduleTime(bad), null, bad)
@@ -139,6 +153,7 @@ const eventBody = (overrides = {}) => ({
 test('creating an event checks the date, the time and the budget', async () => {
   reset()
   assert.equal((await call(eventCtrl.createEvent, { body: eventBody({ date: manilaDate(-1) }) })).statusCode, 400)
+  assert.equal((await call(eventCtrl.createEvent, { body: eventBody({ date: `${schedule.scheduleYears().last + 1}-01-01` }) })).statusCode, 400)
   assert.equal((await call(eventCtrl.createEvent, { body: eventBody({ time: '23:00' }) })).statusCode, 400)
   assert.equal((await call(eventCtrl.createEvent, { body: eventBody({ budget: '-5' }) })).statusCode, 400)
   assert.equal((await call(eventCtrl.createEvent, { body: eventBody({ budget: '12.345' }) })).statusCode, 400)

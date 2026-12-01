@@ -19,6 +19,7 @@ import { LIMITS } from "../../../utils/fieldLimits.js";
 import {
     CLASS_HOURS_END, CLASS_HOURS_MESSAGE, CLASS_HOURS_START, PAST_DATE_MESSAGE,
     isPastDate, isWithinClassHours, minScheduleDate, titleCaseOnBlur, todayDateString,
+    maxScheduleDate, isBeyondScheduleYears, scheduleYearsMessage,
 } from "../../../utils/formInputs.js";
 
 const accessOptions        = ["Members", "Officers"];
@@ -244,6 +245,7 @@ export default function Events() {
         e.preventDefault();
         if (formEvent.access.length === 0) { setAccessError("Select at least one access option."); return; }
         if (isPastDate(formEvent.date)) { setFormError(PAST_DATE_MESSAGE); return; }
+        if (isBeyondScheduleYears(formEvent.date)) { setFormError(scheduleYearsMessage()); return; }
         if (!isWithinClassHours(formEvent.time)) { setFormError(CLASS_HOURS_MESSAGE); return; }
         setFormError("");
         setIsSaving(true);
@@ -315,6 +317,7 @@ export default function Events() {
         // An event whose date or time no longer fits the rules can still be
         // saved, as long as that date or time wasn't changed.
         if (editingEvent.date !== selectedEvent?.date && isPastDate(editingEvent.date)) { setFormError(PAST_DATE_MESSAGE); return; }
+        if (editingEvent.date !== selectedEvent?.date && isBeyondScheduleYears(editingEvent.date)) { setFormError(scheduleYearsMessage()); return; }
         if (editingEvent.time !== selectedEvent?.time && !isWithinClassHours(editingEvent.time)) { setFormError(CLASS_HOURS_MESSAGE); return; }
         setFormError("");
         if (editingEvent.status !== selectedEvent?.status) { setIsStatusConfirmOpen(true); return; }
@@ -533,7 +536,7 @@ export default function Events() {
                     <div className="member-modal__panel" role="dialog" aria-modal="true">
                         <ModalHeader eyebrow="Event" title="Add Event" onClose={() => setIsAddModalOpen(false)} />
                         <form className="member-modal__form" onSubmit={handleAddEvent}>
-                            <label className="dash-form__field"><span>Event title<RequiredMark /></span>
+                            <label className="dash-form__field event-form__wide"><span>Event title<RequiredMark /></span>
                                 <input value={formEvent.title} onChange={e => handleFormChange("title", e.target.value)} onBlur={titleCaseOnBlur} maxLength={LIMITS.eventTitle} required autoFocus />
                                 <CharCount value={formEvent.title} max={LIMITS.eventTitle} />
                             </label>
@@ -542,7 +545,7 @@ export default function Events() {
                                 <CharCount value={formEvent.Proponent} max={LIMITS.proponent} />
                             </label>
                             <label className="dash-form__field"><span>Date<RequiredMark /></span>
-                                <input type="date" value={formEvent.date} min={todayDateString()} onChange={e => handleFormChange("date", e.target.value)} required />
+                                <input type="date" value={formEvent.date} min={todayDateString()} max={maxScheduleDate()} onChange={e => handleFormChange("date", e.target.value)} required />
                             </label>
                             <label className="dash-form__field"><span>Time<RequiredMark /></span>
                                 <input type="time" value={formEvent.time} min={CLASS_HOURS_START} max={CLASS_HOURS_END} onChange={e => handleFormChange("time", e.target.value)} required />
@@ -696,7 +699,7 @@ export default function Events() {
                     <div className="member-modal__panel member-modal__panel--filter" role="dialog" aria-modal="true">
                         <ModalHeader eyebrow="Event settings" title="Edit Event" onClose={closeEditEventModal} />
                         <form className="member-modal__form" onSubmit={handleSaveEdit}>
-                            <label className="dash-form__field"><span>Event title<RequiredMark /></span>
+                            <label className="dash-form__field event-form__wide"><span>Event title<RequiredMark /></span>
                                 <input value={editingEvent.title} onChange={e => handleEditField("title", e.target.value)} onBlur={titleCaseOnBlur} maxLength={LIMITS.eventTitle} required />
                                 <CharCount value={editingEvent.title} max={LIMITS.eventTitle} />
                             </label>
@@ -705,7 +708,7 @@ export default function Events() {
                                 <CharCount value={editingEvent.Proponent} max={LIMITS.proponent} />
                             </label>
                             <label className="dash-form__field"><span>Date<RequiredMark /></span>
-                                <input type="date" value={editingEvent.date} min={minScheduleDate(selectedEvent?.date)} onChange={e => handleEditField("date", e.target.value)} required
+                                <input type="date" value={editingEvent.date} min={minScheduleDate(selectedEvent?.date)} max={maxScheduleDate()} onChange={e => handleEditField("date", e.target.value)} required
                                     disabled={editingEvent.status !== "Coming soon"} />
                             </label>
                             <label className="dash-form__field"><span>Time<RequiredMark /></span>

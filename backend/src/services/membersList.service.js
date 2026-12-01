@@ -1,6 +1,6 @@
 const prisma = require('../lib/prisma')
 const { logError } = require('../utils/logger')
-const { studentNumberError } = require('../utils/validators')
+const { LIMITS, studentNumberError } = require('../utils/validators')
 const { MEMBERSHIP_USER_FILTER } = require('../utils/roles')
 const { approvePendingUser } = require('./memberApproval.service')
 
@@ -46,7 +46,7 @@ function validateMembersListRows(rows) {
     const studentNumberProblem = studentNumberError(studentNumber)
     if (studentNumberProblem) {
       invalid.push({ row, studentNumber, lastName, reason: studentNumberProblem })
-    } else if (!lastName || lastName.length > 60 || !LAST_NAME_REGEX.test(lastName) || !normalizeLastName(lastName)) {
+    } else if (!lastName || lastName.length > LIMITS.membersListLastName || !LAST_NAME_REGEX.test(lastName) || !normalizeLastName(lastName)) {
       invalid.push({ row, studentNumber, lastName, reason: 'Last name is missing or has invalid characters.' })
     } else if (entries.has(studentNumber) && normalizeLastName(entries.get(studentNumber)) !== normalizeLastName(lastName)) {
       invalid.push({ row, studentNumber, lastName, reason: 'This student number appears more than once with different last names.' })
