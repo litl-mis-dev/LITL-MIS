@@ -1,10 +1,10 @@
-import api from './api'
+import api, { cachedGet } from './api'
 
 export const getCertificationTree = () =>
-  api.get('/certification/tree').then(r => r.data)
+  cachedGet('/certification/tree').then(r => r.data)
 
 export const getEventCertificationFolder = (eventId) =>
-  api.get(`/certification/events/${eventId}`).then(r => r.data)
+  cachedGet(`/certification/events/${eventId}`).then(r => r.data)
 
 export const issueCertificate = (eventId, files, onUploadProgress) => {
   const formData = new FormData()

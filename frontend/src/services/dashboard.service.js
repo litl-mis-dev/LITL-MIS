@@ -1,3 +1,3 @@
-import api from './api'
+import { cachedGet } from './api'
 
-export const getDashboardStats = () => api.get('/dashboard').then(res => res.data)
+export const getDashboardStats = () => cachedGet('/dashboard').then(res => res.data)
