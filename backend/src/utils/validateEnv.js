@@ -28,7 +28,7 @@ const validateEnv = () => {
       problems.push('FRONTEND_URL points at localhost — CORS and cookies would break for real users')
     }
     if (!/^https:\/\//i.test(process.env.FRONTEND_URL)) {
-      problems.push('FRONTEND_URL must be an https:// URL (auth cookie is Secure + SameSite=None)')
+      problems.push('FRONTEND_URL must be an https:// URL (the login cookie is Secure and SameSite=Lax)')
     }
     // No localhost check on DATABASE_URL: on Hostinger, MySQL runs on the same
     // server as the app and must be reached at 127.0.0.1. The FRONTEND_URL

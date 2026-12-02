@@ -232,3 +232,30 @@ test('production refuses to start with a missing, short or reused QR_SIGNING_SEC
   assert.equal(exits({ QR_SIGNING_SECRET: 'short' }), true, 'too short')
   assert.equal(exits({ QR_SIGNING_SECRET: 'j'.repeat(40) }), true, 'same as JWT_SECRET')
 })
+
+test('the startup check describes the login cookie the API really sets', () => {
+  const validateEnv = require(path.join(backend, 'src/utils/validateEnv'))
+  const { authCookieOptions } = require(path.join(backend, 'src/utils/jwt'))
+  const saved = { ...process.env }
+  const { exit, error } = { exit: process.exit, error: console.error }
+  const printed = []
+  process.exit = () => { throw new Error('exit') }
+  console.error = (...args) => { printed.push(args.join(' ')) }
+  Object.assign(process.env, {
+    NODE_ENV: 'production', DATABASE_URL: 'mysql://x', FRONTEND_URL: 'http://litltrece.me',
+    JWT_SECRET: 'j'.repeat(40), RESET_TOKEN_SECRET: 'r'.repeat(40), QR_SIGNING_SECRET: 'q'.repeat(40),
+    SMTP_USER: 'x', SMTP_PASS: 'x', EMAIL_FROM: 'x', R2_ACCOUNT_ID: 'x', R2_ACCESS_KEY_ID: 'x',
+    R2_SECRET_ACCESS_KEY: 'x', R2_BUCKET: 'x', R2_PUBLIC_URL: 'x',
+    VAPID_PUBLIC_KEY: 'x', VAPID_PRIVATE_KEY: 'x', VAPID_CONTACT_EMAIL: 'mailto:a@b.c',
+  })
+  try { validateEnv() } catch { /* the fake exit */ } finally {
+    process.exit = exit
+    console.error = error
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]
+    Object.assign(process.env, saved)
+  }
+  const message = printed.join('\n')
+  const sameSite = authCookieOptions().sameSite
+  assert.match(message, /FRONTEND_URL must be an https:\/\/ URL/)
+  assert.ok(message.includes(`SameSite=${sameSite[0].toUpperCase()}${sameSite.slice(1)}`), message)
+})
