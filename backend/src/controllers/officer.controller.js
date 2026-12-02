@@ -728,6 +728,10 @@ const assignOfficerRole = async (req, res) => {
     if (member.user.status !== 'APPROVED') {
       return res.status(400).json({ message: 'Only approved users can be assigned an officer role.' })
     }
+    // Added by the President or VP and not set up yet: an officer who can't sign in.
+    if (member.user.password === null) {
+      return res.status(400).json({ message: 'This member hasn\'t set up their account yet, so they can\'t be given an officer role.' })
+    }
     if (member.status !== 'ACTIVE') {
       return res.status(400).json({ message: 'Only active members are eligible for officer positions.' })
     }

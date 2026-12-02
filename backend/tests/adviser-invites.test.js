@@ -597,3 +597,12 @@ test('adding, resending, deleting and editing member details are President and V
     }
   }
 })
+
+test('an officer role waits until the added member has set up their account', async () => {
+  await addStudent()
+  const member = db.members.find((m) => m.userId === userByEmail('rosa.garcia@cvsu.edu.ph').id)
+  const r = await call(officer.assignOfficerRole, { ...asPresident(), body: { memberId: member.id, role: 'SECRETARY' } })
+  assert.equal(r.status, 400)
+  assert.match(r.body.message, /hasn't set up their account yet/)
+  assert.equal(userByEmail('rosa.garcia@cvsu.edu.ph').role, 'MEMBER')
+})
