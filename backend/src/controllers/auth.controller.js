@@ -19,6 +19,7 @@ const {
 } = require('../utils/pendingRegistrationCookie')
 const { syncMemberApprovalNotifications } = require('../services/notification.service')
 const { approveIfOnMembersList } = require('../services/membersList.service')
+const { hashSetupToken } = require('../services/memberApproval.service')
 const { hasAccess } = require('../services/permissions.service')
 const { emitToOfficers, disconnectUser } = require('../realtime/socket')
 
@@ -36,6 +37,10 @@ const {
 } = require('../utils/validators')
 
 const prisma = require('../lib/prisma')
+
+// For a member the President or VP added who hasn't set a password yet.
+const SETUP_NEEDED_MESSAGE = 'An officer added your account. Use the link in your email to set your password, or ask the President or VP to send a new one.'
+const INVALID_SETUP_LINK_MESSAGE = 'This setup link is invalid or has expired. Ask the President or VP to send a new one.'
 
 const OTP_EXPIRY_MINUTES = 10
 const MAX_OTP_ATTEMPTS = 5
@@ -366,12 +371,12 @@ const register = async (req, res) => {
     // and the old rejected record is reused once they verify their email.
     const existingUserEmail = await prisma.user.findUnique({ where: { email: normalizedEmail } })
     if (existingUserEmail && existingUserEmail.status !== 'REJECTED') {
-      return res.status(400).json({ message: 'Email is already registered' })
+      return res.status(400).json({ message: existingUserEmail.password === null ? SETUP_NEEDED_MESSAGE : 'Email is already registered' })
     }
 
     const existingUserStudentNumber = await prisma.user.findUnique({ where: { studentNumber: normalizedStudentNumber } })
     if (existingUserStudentNumber && existingUserStudentNumber.status !== 'REJECTED') {
-      return res.status(400).json({ message: 'Student number is already registered' })
+      return res.status(400).json({ message: existingUserStudentNumber.password === null ? SETUP_NEEDED_MESSAGE : 'Student number is already registered' })
     }
 
     // The email and student number must not point to two DIFFERENT rejected accounts.
@@ -774,6 +779,89 @@ const getPendingRegistration = async (req, res) => {
 }
 
 // ---------------------------------------------
+// ACCOUNT SETUP — members added by the President or VP
+// ---------------------------------------------
+// The emailed link proves the email is theirs, so opening it and setting a
+// password is all the student does. The account is already approved.
+
+// The unclaimed account a setup link belongs to, or null when the link is
+// unknown, expired, replaced by a newer one, or already used.
+async function findSetupAccount(token) {
+  if (typeof token !== 'string' || token.length < 20 || token.length > 100) return null
+  const user = await prisma.user.findUnique({
+    where: { claimTokenHash: hashSetupToken(token) },
+    select: {
+      id: true, email: true, studentNumber: true, password: true, claimExpiresAt: true,
+      member: { select: { id: true, firstName: true, middleName: true, lastName: true, suffix: true } },
+    },
+  })
+  if (!user || user.password !== null || !user.claimExpiresAt || user.claimExpiresAt <= new Date()) return null
+  return user
+}
+
+// POST /api/auth/account-setup/lookup  { token } — fills in the setup page.
+const lookupAccountSetup = async (req, res) => {
+  try {
+    const user = await findSetupAccount(req.body?.token)
+    if (!user) return res.status(410).json({ message: INVALID_SETUP_LINK_MESSAGE })
+    const m = user.member
+    return res.json({
+      account: {
+        name: [m?.firstName, m?.middleName, m?.lastName, m?.suffix].filter(Boolean).join(' '),
+        email: user.email,
+        studentNumber: user.studentNumber,
+        expiresAt: user.claimExpiresAt,
+      },
+    })
+  } catch (err) {
+    logError('Look up account setup', err)
+    return res.status(500).json({ message: 'Something went wrong. Please try again.' })
+  }
+}
+
+// POST /api/auth/account-setup  { token, password, confirmPassword }
+const completeAccountSetup = async (req, res) => {
+  try {
+    const { token, password, confirmPassword } = req.body ?? {}
+    if (typeof password !== 'string' || !isValidPassword(password)) {
+      return res.status(400).json({ message: 'Password must be at least 8 characters and contain an uppercase letter, lowercase letter, number, and special character' })
+    }
+    if (password !== confirmPassword) {
+      return res.status(400).json({ message: 'Passwords do not match' })
+    }
+
+    const user = await findSetupAccount(token)
+    if (!user) return res.status(410).json({ message: INVALID_SETUP_LINK_MESSAGE })
+
+    const hashedPassword = await bcrypt.hash(password, 12)
+    // Only while the account still has no password and this is still its link.
+    const { count } = await prisma.user.updateMany({
+      where: { id: user.id, password: null, claimTokenHash: hashSetupToken(token) },
+      data: {
+        password: hashedPassword, claimedAt: new Date(), claimTokenHash: null, claimExpiresAt: null,
+        failedLoginAttempts: 0, lockedUntil: null,
+      },
+    })
+    if (count === 0) return res.status(410).json({ message: INVALID_SETUP_LINK_MESSAGE })
+
+    const memberName = [user.member?.firstName, user.member?.middleName, user.member?.lastName, user.member?.suffix].filter(Boolean).join(' ')
+    await writeAuditLog({
+      actorId: user.id,
+      targetUserId: user.id,
+      action: AUDIT_ACTIONS.MEMBER_ACCOUNT_CLAIMED,
+      ...(user.member && { entity: { type: 'member', id: user.member.id } }),
+      details: { memberName },
+    })
+    emitToOfficers('membership:changed', { memberId: user.member?.id, action: 'claimed' })
+
+    return res.json({ message: 'Your account is ready. Sign in with your student number or email and your new password.' })
+  } catch (err) {
+    logError('Complete account setup', err)
+    return res.status(500).json({ message: 'Something went wrong. Please try again.' })
+  }
+}
+
+// ---------------------------------------------
 // LOGIN
 // ---------------------------------------------
 const login = async (req, res) => {
@@ -816,6 +904,12 @@ const login = async (req, res) => {
     if (accountLocked || pairLocked) {
       await bcrypt.compare(password, TIMING_EQUALISER_HASH)
       return res.status(401).json({ message: INVALID_LOGIN_MESSAGE })
+    }
+
+    // Added by the President or VP and not set up yet: no password to check.
+    if (user.password === null) {
+      await bcrypt.compare(password, TIMING_EQUALISER_HASH)
+      return res.status(403).json({ message: SETUP_NEEDED_MESSAGE })
     }
 
     const isMatch = await bcrypt.compare(password, user.password)
@@ -1049,11 +1143,15 @@ const resetPassword = async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12)
+    // A member added by the President or VP can also set up the account this
+    // way: the reset code proved the email is theirs, like the setup link.
+    const wasUnclaimed = (await prisma.user.findUnique({ where: { id: decoded.id }, select: { password: true } }))?.password === null
 
     const updated = await prisma.user.updateMany({
       where: { id: decoded.id, tokenVersion: decoded.tokenVersion ?? 0 },
       data: {
         password: hashedPassword,
+        ...(wasUnclaimed && { claimedAt: new Date(), claimTokenHash: null, claimExpiresAt: null }),
         tokenVersion: { increment: 1 },
         failedLoginAttempts: 0,
         lockedUntil: null
@@ -1064,6 +1162,10 @@ const resetPassword = async (req, res) => {
     }
 
     await writeAuditLog({ actorId: decoded.id, action: AUDIT_ACTIONS.PASSWORD_RESET })  
+    if (wasUnclaimed) {
+      await writeAuditLog({ actorId: decoded.id, targetUserId: decoded.id, action: AUDIT_ACTIONS.MEMBER_ACCOUNT_CLAIMED, details: { via: 'PASSWORD_RESET' } })
+      emitToOfficers('membership:changed', { action: 'claimed' })
+    }
 
     return res.json({ message: 'Password reset successfully. Please log in with your new password.' })
   } catch (err) {
@@ -1481,4 +1583,5 @@ module.exports = {
   resendEmailChangeOtp,
   verifyEmailChange,
   uploadAvatar, getAvatarImage,
+  lookupAccountSetup, completeAccountSetup,
 }

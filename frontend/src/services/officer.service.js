@@ -12,9 +12,24 @@ export const approveUser = (userId) => {
   return api.put(`/officer/approve/${userId}`).then(res => res.data)
 }
 
-// Officers with Members List EDIT: fix a member's details (logged).
+// President and VP only: fix a member's details (logged).
 export const updateMemberInfo = (memberId, info) => {
   return api.put(`/officer/members/${memberId}/info`, info).then(res => res.data)
+}
+
+// President and VP only: add a student who hasn't registered. They get an
+// email link to set their password; until then the account is unclaimed.
+export const addMember = (info) => {
+  return api.post('/officer/members', info).then(res => res.data)
+}
+
+export const resendMemberSetupLink = (memberId) => {
+  return api.post(`/officer/members/${memberId}/setup-link`).then(res => res.data)
+}
+
+// Only for an unclaimed member with nothing recorded (added by mistake).
+export const deleteAddedMember = (memberId) => {
+  return api.delete(`/officer/members/${memberId}`).then(res => res.data)
 }
 
 // action: 'approve' | 'reject'. Resolves to { done, skipped, message }.

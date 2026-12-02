@@ -256,6 +256,15 @@ function buildDescription(action, details, targetName) {
       return `Updated disbursement record ${d.reference ?? ''}.`
     }
 
+    case 'MEMBER_ADDED':
+      return `Added ${d.memberName ?? targetName ?? 'a member'} (${d.studentNumber ?? 'no student number'}) and emailed a link to set up the account.`
+    case 'MEMBER_SETUP_LINK_SENT':
+      return `Sent a new account setup link to ${d.memberName ?? targetName ?? 'a member'}${d.email ? ` at ${d.email}` : ''}.`
+    case 'MEMBER_ACCOUNT_CLAIMED':
+      return `${d.memberName ?? targetName ?? 'A member'} set up the account an officer added.`
+    case 'MEMBER_ADD_UNDONE':
+      return `Deleted ${d.memberName ?? 'a member'} (${d.studentNumber ?? 'no student number'}), who was added by an officer and hadn't set up the account.`
+
     case 'MEMBER_INFO_UPDATED':
       return `Updated ${d.memberName ?? targetName ?? 'a member'}'s details: ${(d.changes ?? []).map((c) => c.label).join(', ') || 'no changes'}.`
 

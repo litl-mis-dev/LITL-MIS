@@ -9,7 +9,7 @@ const { diffChanges } = require('../utils/changes')
 const { writeAuditLog } = require('../utils/auditLog')
 const { AUDIT_ACTIONS } = require('../utils/auditActions')
 const { syncMemberApprovalNotifications } = require('../services/notification.service')
-const { approvePendingUser, rejectPendingUser } = require('../services/memberApproval.service')
+const { approvePendingUser, rejectPendingUser, sendMemberSetupLink } = require('../services/memberApproval.service')
 const { resolveSignatories } = require('../services/signatory.service')
 const { emitToOfficers } = require('../realtime/socket')
 const { sendEmailChangedByOfficerEmail } = require('../utils/email')
@@ -225,6 +225,7 @@ const getApprovedMembers = async (req, res) => {
         role: true,
         status: true,
         createdAt: true,
+        password: true,
         member: {
           select: {
             id: true,
@@ -280,6 +281,8 @@ const getApprovedMembers = async (req, res) => {
       const fullName = m
         ? [m.firstName, m.middleName, m.lastName, m.suffix].filter(Boolean).join(' ')
         : u.email
+      // Added by the President or VP and not set up yet (no password).
+      const isUnclaimed = u.password === null
       return {
         id: u.id,
         memberId: m?.id ?? null,
@@ -301,7 +304,9 @@ const getApprovedMembers = async (req, res) => {
         // Profile picture, so membership cards downloaded here show it.
         avatar: m?.avatar ?? null,
         // The signed text of the member's QR, drawn on cards downloaded here.
-        qrCodePayload: m ? buildMemberQrText(m.id) : null,
+        // None until the account is set up: event check-in waits for it.
+        qrCodePayload: m && !isUnclaimed ? buildMemberQrText(m.id) : null,
+        isUnclaimed,
       }
     })
 
@@ -337,13 +342,39 @@ const scanMemberQr = async (req, res) => {
 }
 
 // PUT /api/officer/members/:id/info   body: { firstName, middleName, lastName, suffix, sex, yearLevel, section, email, studentNumber }
-// Lets officers with Members List EDIT fix typos in a member's details. Every
+// Lets the President and VP fix typos in a member's details. Every
 // change is logged with its old and new value (the member's edit history). A
 // changed email is told to both addresses; the President and VP's details can
 // only be changed by the President, as with their status.
 const MEMBER_INFO_FIELDS = {
   firstName: 'First name', middleName: 'Middle name', lastName: 'Last name', suffix: 'Suffix',
   sex: 'Sex', yearLevel: 'Year level', section: 'Section', email: 'Email', studentNumber: 'Student number',
+}
+
+// A member's details as typed in the edit or Add Member form, tidied.
+function readMemberInfo(body) {
+  const text = (value) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '')
+  return {
+    firstName: text(body?.firstName), middleName: text(body?.middleName), lastName: text(body?.lastName),
+    suffix: text(body?.suffix), sex: text(body?.sex), yearLevel: text(body?.yearLevel),
+    section: text(body?.section), email: text(body?.email).toLowerCase(), studentNumber: text(body?.studentNumber),
+  }
+}
+
+// The same rules as registration; returns { field: message } for each problem.
+function memberInfoErrors(next) {
+  const errors = {}
+  if (!isValidName(next.firstName)) errors.firstName = `Enter a first name of 2 to ${LIMITS.name} letters.`
+  if (next.middleName && !isValidName(next.middleName)) errors.middleName = `The middle name must be 2 to ${LIMITS.name} letters.`
+  if (!isValidName(next.lastName)) errors.lastName = `Enter a last name of 2 to ${LIMITS.name} letters.`
+  if (next.suffix && !VALID_SUFFIXES.includes(next.suffix)) errors.suffix = 'Choose a valid suffix.'
+  if (!isValidSex(next.sex)) errors.sex = 'Choose Male or Female.'
+  if (!VALID_YEAR_LEVELS.includes(next.yearLevel)) errors.yearLevel = 'Choose a year level.'
+  if (!isValidSection(next.section)) errors.section = 'Enter a section number from 1 to 99.'
+  if (!isValidEmail(next.email)) errors.email = 'Enter a valid email address.'
+  const studentNumberProblem = studentNumberError(next.studentNumber)
+  if (studentNumberProblem) errors.studentNumber = studentNumberProblem
+  return errors
 }
 const updateMemberInfo = async (req, res) => {
   try {
@@ -356,24 +387,8 @@ const updateMemberInfo = async (req, res) => {
       return res.status(403).json({ message: 'Only the President can change the President or Vice President\'s details.' })
     }
 
-    const text = (value) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '')
-    const next = {
-      firstName: text(req.body.firstName), middleName: text(req.body.middleName), lastName: text(req.body.lastName),
-      suffix: text(req.body.suffix), sex: text(req.body.sex), yearLevel: text(req.body.yearLevel),
-      section: text(req.body.section), email: text(req.body.email).toLowerCase(), studentNumber: text(req.body.studentNumber),
-    }
-
-    const errors = {}
-    if (!isValidName(next.firstName)) errors.firstName = `Enter a first name of 2 to ${LIMITS.name} letters.`
-    if (next.middleName && !isValidName(next.middleName)) errors.middleName = `The middle name must be 2 to ${LIMITS.name} letters.`
-    if (!isValidName(next.lastName)) errors.lastName = `Enter a last name of 2 to ${LIMITS.name} letters.`
-    if (next.suffix && !VALID_SUFFIXES.includes(next.suffix)) errors.suffix = 'Choose a valid suffix.'
-    if (!isValidSex(next.sex)) errors.sex = 'Choose Male or Female.'
-    if (!VALID_YEAR_LEVELS.includes(next.yearLevel)) errors.yearLevel = 'Choose a year level.'
-    if (!isValidSection(next.section)) errors.section = 'Enter a section number from 1 to 99.'
-    if (!isValidEmail(next.email)) errors.email = 'Enter a valid email address.'
-    const studentNumberProblem = studentNumberError(next.studentNumber)
-    if (studentNumberProblem) errors.studentNumber = studentNumberProblem
+    const next = readMemberInfo(req.body)
+    const errors = memberInfoErrors(next)
     if (Object.keys(errors).length) return res.status(400).json({ message: 'Check the highlighted fields.', errors })
 
     const before = {
@@ -421,7 +436,11 @@ const updateMemberInfo = async (req, res) => {
       details: { memberId: member.id, memberName, changes },
     })
 
-    if (next.email !== before.email) {
+    if (next.email !== before.email && member.user.password === null) {
+      // Not set up yet: the old setup link stops working and a new one goes
+      // to the corrected address.
+      sendMemberSetupLink(member.userId).catch((err) => logError('Setup link after email change failed', err))
+    } else if (next.email !== before.email) {
       for (const [to, isOldAddress] of [[before.email, true], [next.email, false]]) {
         sendEmailChangedByOfficerEmail(to, { memberName, newEmail: next.email, isOldAddress })
           .catch((err) => logError('Email-changed notice failed', err))
@@ -432,6 +451,186 @@ const updateMemberInfo = async (req, res) => {
     return res.json({ message: 'Member details saved.', changes })
   } catch (err) {
     logError('Update member info', err)
+    return res.status(500).json({ message: 'Something went wrong. Please try again.' })
+  }
+}
+
+// ── Members added by the President or VP ─────────────────────────────────────
+// For students who haven't registered (e.g. enrolled in the second semester).
+// The account is approved at once, so the student counts as a member right
+// away (Members, payments, certificates), but it has no password until they
+// set it from the emailed link; event check-in waits until then.
+
+// POST /api/officer/members   body: same fields as the member edit form
+const addMember = async (req, res) => {
+  try {
+    const next = readMemberInfo(req.body)
+    const errors = memberInfoErrors(next)
+    if (Object.keys(errors).length) return res.status(400).json({ message: 'Check the highlighted fields.', errors })
+
+    const taken = await prisma.user.findFirst({
+      where: { OR: [{ email: next.email }, { studentNumber: next.studentNumber }] },
+      select: { email: true },
+    })
+    if (taken) {
+      return res.status(409).json({
+        message: taken.email === next.email ? 'Another account already uses that email.' : 'Another account already uses that student number.',
+      })
+    }
+    // Someone is registering with these details right now (email code not
+    // entered yet): adding them too would leave two accounts for one student.
+    const registering = await prisma.pendingRegistration.findFirst({
+      where: { OR: [{ email: next.email }, { studentNumber: next.studentNumber }] },
+      select: { id: true },
+    })
+    if (registering) {
+      return res.status(409).json({ message: 'This student is registering right now. Ask them to finish, then approve the registration instead.' })
+    }
+
+    const user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email: next.email,
+          emailType: isCvsuEmail(next.email) ? 'CVSU' : 'PERSONAL',
+          password: null,
+          role: 'MEMBER',
+          status: 'APPROVED',
+          studentNumber: next.studentNumber,
+          addedById: req.user.id,
+          member: {
+            create: {
+              firstName: next.firstName, middleName: next.middleName || null, lastName: next.lastName,
+              suffix: next.suffix || null, sex: next.sex, yearLevel: next.yearLevel, section: next.section,
+            },
+          },
+        },
+        select: { id: true, member: { select: { id: true } } },
+      })
+      // Added by an officer means enrolled, so they belong on the Members List too.
+      await tx.membersListEntry.upsert({
+        where: { studentNumber: next.studentNumber },
+        create: { studentNumber: next.studentNumber, lastName: next.lastName, addedById: req.user.id },
+        update: { lastName: next.lastName, addedById: req.user.id },
+      })
+      return created
+    })
+
+    const memberName = [next.firstName, next.middleName, next.lastName, next.suffix].filter(Boolean).join(' ')
+    await writeAuditLog({
+      actorId: req.user.id,
+      targetUserId: user.id,
+      action: AUDIT_ACTIONS.MEMBER_ADDED,
+      entity: { type: 'member', id: user.member.id },
+      details: { memberId: user.member.id, memberName, studentNumber: next.studentNumber, email: next.email },
+    })
+    emitToOfficers('membership:changed', { memberId: user.member.id, action: 'added' })
+
+    // The member exists either way; if the email fails, Resend link tries again.
+    try {
+      await sendMemberSetupLink(user.id)
+    } catch (mailErr) {
+      logError('Send member setup email', mailErr)
+      return res.status(201).json({
+        message: `${memberName} was added, but the setup email could not be sent. Use Resend link to try again.`,
+        memberId: user.member.id, emailSent: false,
+      })
+    }
+    return res.status(201).json({
+      message: `${memberName} was added. A link to set up the account was sent to ${next.email}.`,
+      memberId: user.member.id, emailSent: true,
+    })
+  } catch (err) {
+    if (err?.code === 'P2002') return res.status(409).json({ message: 'Another account already uses that email or student number.' })
+    logError('Add member', err)
+    return res.status(500).json({ message: 'Something went wrong. Please try again.' })
+  }
+}
+
+// Loads a member added by an officer who hasn't set up the account yet.
+async function findUnclaimedMember(memberId) {
+  const member = await prisma.member.findUnique({
+    where: { id: Number(memberId) },
+    select: {
+      id: true, userId: true, firstName: true, middleName: true, lastName: true, suffix: true,
+      user: { select: { email: true, studentNumber: true, password: true, role: true } },
+    },
+  })
+  if (!member || member.user.password !== null || member.user.role !== 'MEMBER') return null
+  return member
+}
+
+const memberFullName = (m) => [m.firstName, m.middleName, m.lastName, m.suffix].filter(Boolean).join(' ')
+
+// POST /api/officer/members/:id/setup-link — a new link; the old one stops working.
+const resendMemberSetupLink = async (req, res) => {
+  try {
+    const member = await findUnclaimedMember(req.params.id)
+    if (!member) return res.status(404).json({ message: 'This member has already set up their account.' })
+
+    try {
+      const result = await sendMemberSetupLink(member.userId)
+      if (!result.sent) return res.status(404).json({ message: 'This member has already set up their account.' })
+    } catch (mailErr) {
+      logError('Resend member setup email', mailErr)
+      return res.status(502).json({ message: 'The setup email could not be sent. Please try again.' })
+    }
+
+    await writeAuditLog({
+      actorId: req.user.id,
+      targetUserId: member.userId,
+      action: AUDIT_ACTIONS.MEMBER_SETUP_LINK_SENT,
+      entity: { type: 'member', id: member.id },
+      details: { memberId: member.id, memberName: memberFullName(member), email: member.user.email },
+    })
+    return res.json({ message: `A new setup link was sent to ${member.user.email}.` })
+  } catch (err) {
+    logError('Resend member setup link', err)
+    return res.status(500).json({ message: 'Something went wrong. Please try again.' })
+  }
+}
+
+// DELETE /api/officer/members/:id — for a member added by mistake. Only while
+// the account isn't set up and nothing is recorded for it; otherwise set the
+// member Inactive instead. The Members List entry is left as it is.
+const deleteAddedMember = async (req, res) => {
+  try {
+    const member = await findUnclaimedMember(req.params.id)
+    if (!member) {
+      return res.status(400).json({ message: 'Only a member added by an officer who hasn\'t set up the account can be deleted. Set the member Inactive instead.' })
+    }
+
+    const deleted = await prisma.$transaction(async (tx) => {
+      const [payments, certificates, assignments] = await Promise.all([
+        tx.payment.count({ where: { memberId: member.id } }),
+        tx.membershipCertificate.count({ where: { memberId: member.id } }),
+        tx.officerAssignment.count({ where: { memberId: member.id } }),
+      ])
+      if (payments || certificates || assignments) return false
+      // Still unclaimed: the student may have set up the account meanwhile.
+      const { count } = await tx.user.updateMany({ where: { id: member.userId, password: null }, data: { claimTokenHash: null } })
+      if (count === 0) return false
+
+      await tx.notification.deleteMany({ where: { userId: member.userId } })
+      await tx.pushSubscription.deleteMany({ where: { userId: member.userId } })
+      await tx.otp.deleteMany({ where: { userId: member.userId } })
+      await tx.pendingEmailChange.deleteMany({ where: { userId: member.userId } })
+      await tx.member.delete({ where: { id: member.id } })
+      await tx.user.delete({ where: { id: member.userId } })
+      return true
+    })
+    if (!deleted) {
+      return res.status(409).json({ message: 'This member already has records or has set up the account, so they can\'t be deleted. Set the member Inactive instead.' })
+    }
+
+    await writeAuditLog({
+      actorId: req.user.id,
+      action: AUDIT_ACTIONS.MEMBER_ADD_UNDONE,
+      details: { memberName: memberFullName(member), studentNumber: member.user.studentNumber, email: member.user.email },
+    })
+    emitToOfficers('membership:changed', { memberId: member.id, action: 'deleted' })
+    return res.json({ message: `${memberFullName(member)} was deleted.` })
+  } catch (err) {
+    logError('Delete added member', err)
     return res.status(500).json({ message: 'Something went wrong. Please try again.' })
   }
 }
@@ -807,5 +1006,6 @@ module.exports = {
   getPendingUsers, getApprovedMembers, getAdvisers, approveUser, rejectUser, getSignatories,
   assignOfficerRole, removeOfficerRole, getOfficerAssignments, updateMemberStatus, getPublicOfficers,
   scanMemberQr,
-  bulkReviewUsers, updateMemberInfo
+  bulkReviewUsers, updateMemberInfo,
+  addMember, resendMemberSetupLink, deleteAddedMember,
 }

@@ -28,6 +28,9 @@ const LEVEL_OPTIONS = [
 ];
 
 const PRESIDENT_ROLE = "PRESIDENT_ADMIN";
+const VICE_PRESIDENT_ROLE = "VICE_PRESIDENT_ADMIN";
+// Only these roles can ever have Edit on Manage Roles (the server checks the same).
+const PERMISSION_EDITOR_ROLES = [PRESIDENT_ROLE, VICE_PRESIDENT_ROLE];
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -320,6 +323,9 @@ function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresi
     const isChanged   = draftRole !== currentRole;
     const previewRole = draftRole || currentRole;
     const isLockedRole = previewRole === PRESIDENT_ROLE;
+    // The President and VP change permissions; only the President changes the VP's.
+    const isOwnVpRole = !isPresident && previewRole === VICE_PRESIDENT_ROLE;
+    const canEditPermissions = canManageOfficers && !isLockedRole && !isOwnVpRole;
     // Advisers are not members: their role is fixed, only permissions are editable.
     const isAdviser = Boolean(member.isAdviser);
     const modalRoleOptions = isAdviser
@@ -369,13 +375,13 @@ function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresi
     const hasPermChanges = MODULES.some((module) => permissions[module] !== initialPermissions[module]);
 
     function handleChangeLevel(module, level) {
-        if (!isPresident || isLockedRole) return;
+        if (!canEditPermissions) return;
         setPermissions((current) => ({ ...current, [module]: level }));
         setPermSuccess(""); setPermError("");
     }
 
     async function handleSavePermissions() {
-        if (!isPresident || isLockedRole || !hasPermChanges) return;
+        if (!canEditPermissions || !hasPermChanges) return;
 
         setIsSavingPerms(true);
         setPermError(""); setPermSuccess("");
@@ -450,9 +456,19 @@ function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresi
                                 The President's permissions are always fully enabled and cannot be changed.
                             </p>
                         )}
-                        {!isPresident && !isLockedRole && (
+                        {!canManageOfficers && !isLockedRole && (
                             <p className="settings-message settings-message--warning" style={{ margin: "0 0 8px" }}>
-                                Only the President can change role permissions.
+                                Only the President and VP can change role permissions.
+                            </p>
+                        )}
+                        {canManageOfficers && isOwnVpRole && (
+                            <p className="settings-message settings-message--warning" style={{ margin: "0 0 8px" }}>
+                                Only the President can change the Vice President's permissions.
+                            </p>
+                        )}
+                        {!isLockedRole && (
+                            <p className="settings-message" style={{ margin: "0 0 8px" }}>
+                                Editing member details (names, sex, etc.) and Manage Roles are always President and VP only.
                             </p>
                         )}
                         {permError   && <p className="settings-message settings-message--error">{permError}</p>}
@@ -466,10 +482,12 @@ function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresi
                                     const level = isLockedRole
                                         ? (module === "ACTIVITY_LOGS" ? "VIEW" : "EDIT")
                                         : (permissions[module] ?? "NONE");
-                                    const levelOptions = module === "ACTIVITY_LOGS"
+                                    const noEdit = module === "ACTIVITY_LOGS"
+                                        || (module === "SETTINGS_ROLES" && !PERMISSION_EDITOR_ROLES.includes(previewRole));
+                                    const levelOptions = noEdit
                                         ? LEVEL_OPTIONS.filter((option) => option.value !== "EDIT")
                                         : LEVEL_OPTIONS;
-                                    const canEdit = isPresident && !isLockedRole;
+                                    const canEdit = canEditPermissions;
 
                                     return (
                                         <label
@@ -492,7 +510,7 @@ function RoleEditModal({ member, draftRole, isSaving, canManageOfficers, isPresi
                             </div>
                         )}
 
-                        {isPresident && !isLockedRole && (
+                        {canEditPermissions && (
                             <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end" }}>
                                 <ConfirmActionButton
                                     className="btn btn--outline btn--sm"

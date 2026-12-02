@@ -7,7 +7,7 @@ import MembershipPaymentSection from "./MembershipPaymentSection.jsx";
 import { useRole } from '../../../utils/useRole.js'
 import { ROLE_LABELS } from '../../../utils/roles.js'
 import ConfirmActionButton from "../../../components/officers/ConfirmActionButton.jsx";
-import { getApprovedMembers, getPendingUsers, approveUser, rejectUser, bulkReviewUsers, updateMemberStatus, updateMemberInfo, } from "../../../services/officer.service.js";
+import { getApprovedMembers, getPendingUsers, approveUser, rejectUser, bulkReviewUsers, updateMemberStatus, updateMemberInfo, addMember, resendMemberSetupLink, deleteAddedMember, } from "../../../services/officer.service.js";
 import EditHistory from "../../../components/ui/EditHistory.jsx";
 import { getMemberPaymentHistory, sendBulkPaymentReminders, } from "../../../services/financial.service.js";
 import MemberSelectionModal from "./MemberSelectionModal.jsx";
@@ -73,6 +73,13 @@ export default function MembersList({ compact = false }) {
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [isCardsModalOpen, setIsCardsModalOpen] = useState(false);
     const [cardGenerationMessage, setCardGenerationMessage] = useState("");
+    // Add Member (President and VP): a student who hasn't registered.
+    const [addInfo, setAddInfo] = useState(null);
+    const [addInfoErrors, setAddInfoErrors] = useState({});
+    const [addError, setAddError] = useState("");
+    const [addSaving, setAddSaving] = useState(false);
+    const [memberNotice, setMemberNotice] = useState("");
+    const [setupBusy, setSetupBusy] = useState("");
     const [isDownloadingList, setIsDownloadingList] = useState(false);
     const [listDownloadError, setListDownloadError] = useState("");
 
@@ -209,6 +216,53 @@ export default function MembersList({ compact = false }) {
         }
     }
 
+    function openAddMember() {
+        setAddInfo({ firstName: "", middleName: "", lastName: "", suffix: "", sex: "", yearLevel: "", section: "", email: "", studentNumber: "" })
+        setAddInfoErrors({}); setAddError(""); setMemberNotice("")
+    }
+
+    function closeAddMember() {
+        setAddInfo(null); setAddInfoErrors({}); setAddError(""); setAddSaving(false)
+    }
+
+    async function handleAddMember(e) {
+        e.preventDefault()
+        setAddSaving(true); setAddError(""); setAddInfoErrors({})
+        try {
+            const data = await addMember(addInfo)
+            setMemberNotice(data.message)
+            closeAddMember()
+            await fetchAll()
+        } catch (err) {
+            setAddInfoErrors(err.response?.data?.errors ?? {})
+            setAddError(err.response?.data?.message ?? "Failed to add the member.")
+        } finally { setAddSaving(false) }
+    }
+
+    // Unclaimed members (added by the President or VP, not set up yet).
+    async function handleResendSetupLink() {
+        setSetupBusy("resend"); setEditError("")
+        try {
+            const data = await resendMemberSetupLink(editingMember.memberId)
+            setMemberNotice(data.message)
+            closeEdit()
+        } catch (err) {
+            setEditError(err.response?.data?.message ?? "Failed to send a new setup link.")
+        } finally { setSetupBusy("") }
+    }
+
+    async function handleDeleteAddedMember() {
+        setSetupBusy("delete"); setEditError("")
+        try {
+            const data = await deleteAddedMember(editingMember.memberId)
+            setMemberNotice(data.message)
+            closeEdit()
+            await fetchAll()
+        } catch (err) {
+            setEditError(err.response?.data?.message ?? "Failed to delete the member.")
+        } finally { setSetupBusy("") }
+    }
+
     function openCardsModal() {
         setCardGenerationMessage("")
         setIsCardsModalOpen(true)
@@ -276,7 +330,7 @@ export default function MembersList({ compact = false }) {
             suffix: editingMember.suffix ?? "", sex: editingMember.sex ?? "", yearLevel: editingMember.yearLevel ?? "",
             section: editingMember.section ?? "", email: editingMember.email ?? "", studentNumber: editingMember.studentNumber ?? "",
         }
-        const infoChanged = canManageMemberList && editInfo && Object.keys(original).some(k => (editInfo[k] ?? "").trim() !== original[k])
+        const infoChanged = canManageOfficers && editInfo && Object.keys(original).some(k => (editInfo[k] ?? "").trim() !== original[k])
         if (!statusChanged && !infoChanged) { closeEdit(); return }
 
         setEditSaving(true); setEditError(''); setEditInfoErrors({})
@@ -458,6 +512,13 @@ export default function MembersList({ compact = false }) {
                     </div>
                     {!compact && (
                         <div className="member-list-actions">
+                            {/* Adding a student who hasn't registered is President and VP
+                                only (the backend checks the same). */}
+                            {canManageOfficers && (
+                                <button type="button" className="btn btn--primary" onClick={openAddMember}>
+                                    <span>Add Member</span>
+                                </button>
+                            )}
                             {canManageFinancials && (
                                 <button
                                     type="button"
@@ -548,6 +609,9 @@ export default function MembersList({ compact = false }) {
                 {cardGenerationMessage && (
                     <p className="members-download-status">{cardGenerationMessage}</p>
                 )}
+                {memberNotice && (
+                    <p className="members-download-status" role="status">{memberNotice}</p>
+                )}
 
                 {reminderMessage && (
                     <p className="members-download-status" role="status">{reminderMessage}</p>
@@ -582,6 +646,11 @@ export default function MembersList({ compact = false }) {
                                                     {m.role && m.role !== "MEMBER" && (
                                                         <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 9999, background: "#eef2ff", color: "#4338ca" }}>
                                                             {ROLE_LABELS[m.role] ?? m.role}
+                                                        </span>
+                                                    )}
+                                                    {m.isUnclaimed && (
+                                                        <span title="Added by an officer; hasn't set up the account yet" style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 9999, background: "#fef3c7", color: "#92400e" }}>
+                                                            Not yet claimed
                                                         </span>
                                                     )}
                                                 </p>
@@ -765,9 +834,36 @@ export default function MembersList({ compact = false }) {
                         <form className="member-modal__form" onSubmit={handleSaveEdit}>
                             {editError && <p className="text-sm text-red-600 mb-2">{editError}</p>}
 
-                            {/* Officers with Members List edit access can fix typos in the
-                                member's details; every change is logged in the history below. */}
-                            {canManageMemberList && editInfo ? (
+                            {editingMember.isUnclaimed && (
+                                <div className="event-form__wide" style={{ padding: 12, borderRadius: 8, background: "#fef3c7", color: "#92400e", fontSize: 13 }}>
+                                    <p style={{ margin: 0 }}>
+                                        <strong>Not yet claimed.</strong> An officer added this member, and they haven't set up
+                                        their account from the emailed link yet. Event check-in works once they do.
+                                    </p>
+                                    {canManageOfficers && (
+                                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                                            <ConfirmActionButton className="btn btn--outline btn--sm"
+                                                onConfirm={handleResendSetupLink} busy={setupBusy === "resend"} disabled={Boolean(setupBusy)}
+                                                title="Send a new setup link?"
+                                                message={`A new link goes to ${editingMember.email}. The old link stops working.`}
+                                                confirmLabel="Send Link" cancelLabel="Cancel">
+                                                Resend Link
+                                            </ConfirmActionButton>
+                                            <ConfirmActionButton className="btn btn--danger btn--sm"
+                                                onConfirm={handleDeleteAddedMember} busy={setupBusy === "delete"} disabled={Boolean(setupBusy)}
+                                                title="Delete this member?"
+                                                message={`${editingMember.name} will be removed from Members. This can't be undone. Only possible while nothing is recorded for them.`}
+                                                confirmLabel="Delete" cancelLabel="Cancel">
+                                                Delete Member
+                                            </ConfirmActionButton>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Only the President and VP can fix typos in the member's
+                                details; every change is logged in the history below. */}
+                            {canManageOfficers && editInfo ? (
                                 <MemberInfoFields info={editInfo} errors={editInfoErrors}
                                     onChange={(field, value) => setEditInfo(prev => ({ ...prev, [field]: value }))} />
                             ) : (
@@ -835,6 +931,38 @@ export default function MembersList({ compact = false }) {
             )}
 
 
+
+            {/* ── Add Member Modal ───────────────────────────────────────────── */}
+            {addInfo && (
+                <div className="member-modal" role="presentation">
+                    <div className="member-modal__panel" role="dialog" aria-modal="true" aria-labelledby="add-member-title"
+                        style={{ maxWidth: 560 }}>
+                        <div className="member-modal__header">
+                            <div>
+                                <p className="member-modal__eyebrow">Members</p>
+                                <h2 className="member-modal__title" id="add-member-title">Add Member</h2>
+                            </div>
+                            <button type="button" className="icon-btn icon-btn--plain" aria-label="Close"
+                                onClick={closeAddMember} disabled={addSaving}><CloseIcon /></button>
+                        </div>
+                        <form className="member-modal__form" onSubmit={handleAddMember}>
+                            <p className="event-form__wide" style={{ margin: 0, fontSize: 13, color: "#555" }}>
+                                For a student who hasn't registered. They become a member right away and get an email
+                                link to set their password (valid for 7 days).
+                            </p>
+                            {addError && <p className="text-sm text-red-600 mb-2" role="alert">{addError}</p>}
+                            <MemberInfoFields info={addInfo} errors={addInfoErrors}
+                                onChange={(field, value) => setAddInfo(prev => ({ ...prev, [field]: value }))} />
+                            <div className="member-modal__actions" style={{ marginTop: 16 }}>
+                                <button type="button" className="btn btn--outline"
+                                    onClick={closeAddMember} disabled={addSaving}>Cancel</button>
+                                <button aria-busy={addSaving} type="submit" className="btn btn--primary"
+                                    disabled={addSaving}>{addSaving ? "Adding…" : "Add Member"}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {/* ── Create Announcement Modal ─────────────────────────────────── */}
             {isAnnouncementOpen && (
@@ -958,7 +1086,7 @@ export default function MembersList({ compact = false }) {
                 <MemberSelectionModal
                     eyebrow="Membership Cards"
                     title="Download Membership Cards"
-                    members={members}
+                    members={members.filter((m) => !m.isUnclaimed)}
                     busyLabel="Generating membership cards…"
                     submitLabel={(count, isAll) => isAll
                         ? "Download All Membership Cards"

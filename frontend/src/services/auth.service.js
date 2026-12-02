@@ -44,6 +44,15 @@ export const resetPassword = (resetToken, newPassword, confirmNewPassword) => {
   return api.post('/auth/reset-password', { resetToken, newPassword, confirmNewPassword }).then(res => res.data)
 }
 
+// A member added by the President or VP sets their password from the emailed link.
+export const lookupAccountSetup = (token) => {
+  return api.post('/auth/account-setup/lookup', { token }).then(res => res.data.account)
+}
+
+export const completeAccountSetup = (data) => {
+  return api.post('/auth/account-setup', data).then(res => res.data)
+}
+
 export const changePassword = (currentPassword, newPassword, confirmNewPassword) => {
   return api.post('/auth/change-password', { currentPassword, newPassword, confirmNewPassword }).then(res => res.data)
 }

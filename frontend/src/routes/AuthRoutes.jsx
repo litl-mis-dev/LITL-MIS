@@ -7,6 +7,7 @@ import OneTimePassword from "../pages/auth/OneTimePassword";
 import ForgotPassword from "../pages/ForgotPassword";
 import ResetPassword from "../pages/ResetPassword";
 import AcceptAdviserInvite from "../pages/auth/AcceptAdviserInvite";
+import SetUpAccount from "../pages/auth/SetUpAccount";
 
 // Loaded only when opened: it carries the camera QR scanner library, which
 // otherwise every visitor downloaded with the first page.
@@ -49,5 +50,11 @@ export const authRoutes = [
         // Opened from the President's invitation email (token in the #fragment).
         path: "/adviser-invite",
         element: <AcceptAdviserInvite />,
+    },
+    {
+        // Opened from the email sent when the President or VP adds a member
+        // who hasn't registered (token in the #fragment).
+        path: "/set-up-account",
+        element: <SetUpAccount />,
     },
 ];

@@ -3,7 +3,7 @@ const { logError } = require('../utils/logger')
 const { writeAuditLog } = require('../utils/auditLog')
 const { AUDIT_ACTIONS } = require('../utils/auditActions')
 const { invalidateCache, loadPermissions } = require('../services/permissions.service')
-const { ALL_ROLES } = require('../utils/roles')
+const { ALL_ROLES, OFFICER_MANAGERS } = require('../utils/roles')
 const { MODULES } = require('../utils/permissionModules')
 
 // GET /api/role-permissions/mine
@@ -28,6 +28,7 @@ const VALID_LEVELS = ['NONE', 'VIEW', 'EDIT']
 // lowering the president below EDIT on any module could lock them out
 // permanently.
 const PROTECTED_ROLE = 'PRESIDENT_ADMIN'
+const VICE_PRESIDENT_ROLE = 'VICE_PRESIDENT_ADMIN'
 
 // GET /api/role-permissions
 // Returns the full permission matrix — all roles x all modules.
@@ -71,6 +72,16 @@ const updateRolePermissions = async (req, res) => {
         return res.status(400).json({
           message: 'President permissions cannot be lowered below Edit.'
         })
+      }
+
+      // Manage Roles is President and VP only: no other role can get Edit on it.
+      if (p.module === 'SETTINGS_ROLES' && p.level === 'EDIT' && !OFFICER_MANAGERS.includes(p.role)) {
+        return res.status(400).json({ message: 'Only the President and VP can have Edit on Manage Roles.' })
+      }
+
+      // The VP can't change their own role's permissions; only the President can.
+      if (p.role === VICE_PRESIDENT_ROLE && req.user.role !== PROTECTED_ROLE) {
+        return res.status(403).json({ message: 'Only the President can change the Vice President\'s permissions.' })
       }
     }
 

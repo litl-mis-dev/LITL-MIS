@@ -611,11 +611,15 @@ const recordAttendance = async (req, res) => {
       select: {
         id: true, firstName: true, middleName: true, lastName: true, suffix: true,
         yearLevel: true, section: true, avatar: true,
-        user: { select: { id: true, role: true, studentNumber: true } }
+        user: { select: { id: true, role: true, studentNumber: true, password: true } }
       }
     })
     if (!member) {
       return res.status(400).json({ message: INVALID_MEMBER_QR_MESSAGE })
+    }
+    // Added by the President or VP: check-in waits until they set up the account.
+    if (member.user.password === null) {
+      return res.status(400).json({ message: 'This member hasn\'t set up their account yet, so they can\'t be checked in.' })
     }
     // Advisers are not members — they can't be checked in as attendees.
     if (NON_MEMBER_ROLES.includes(member.user.role)) {

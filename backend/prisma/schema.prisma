@@ -170,10 +170,19 @@ model User {
   studentNumber       String?    @unique @db.VarChar(20) // students only — advisers have none
   email               String     @unique @db.VarChar(254)
   emailType           EmailType
-  password            String
+  // Empty until the student sets it: a member added by the President or VP
+  // has no password until they claim the account from the emailed link.
+  password            String?
   role                Role       @default(MEMBER)
   status              UserStatus @default(PENDING_OFFICER_APPROVAL)
   adviserTitle        AdviserTitle? // only for role ADVISER_DEPT_CHAIR
+
+  // Added by the President or VP instead of registering. Unclaimed until
+  // claimedAt is set; the link to claim it is stored only as a SHA-256 hash.
+  addedById           Int?
+  claimTokenHash      String?    @unique @db.Char(64)
+  claimExpiresAt      DateTime?
+  claimedAt           DateTime?
 
   failedLoginAttempts Int        @default(0)
   lockedUntil         DateTime?
@@ -222,6 +231,11 @@ model User {
   sentAdviserInvites     AdviserInvite[] @relation("AdviserInviteSentBy")
   addedMembersListEntries     MembersListEntry[]  @relation("MembersListEntryAddedBy")
   acceptedAdviserInvite  AdviserInvite?  @relation("AdviserInviteAcceptedBy")
+
+  addedBy      User?  @relation("MemberAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  addedMembers User[] @relation("MemberAddedBy")
+
+  @@index([addedById])
 }
 
 model Member {
