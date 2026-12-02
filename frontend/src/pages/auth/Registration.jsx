@@ -2,12 +2,9 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from 'react-router-dom'
 import AuthHeader from '../../components/AuthHeader'
 import { registerUser, getPendingRegistration } from '../../services/auth.service'
-import { formatPersonName } from "../../utils/formInputs.js";
+import { formatPersonName, memberDetailRules, NAME_TYPING, STUDENT_NUMBER_TYPING, SECTION_TYPING } from "../../utils/formInputs.js";
 import OptionalMark from "../../components/ui/OptionalMark.jsx";
 import { LIMITS } from "../../utils/fieldLimits.js";
-import { studentNumberError } from "../../utils/studentNumber.js";
-
-const NAME_REGEX = /^[A-Za-z\s'-]+$/
 
 const PASSWORD_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.#_-])[A-Za-z\d@$!%*?&.#_-]{8,}$/
@@ -197,25 +194,11 @@ function Step1({ data, setData, onNext }) {
 
   const validate = () => {
     const e = {};
-    if (!data.firstName.trim()) {
-      e.firstName = "First name is required.";
-    } else if (!NAME_REGEX.test(data.firstName.trim())) {
-      e.firstName = "Invalid first name.";
+    // Same rules and messages as Add Member (utils/formInputs.js).
+    for (const field of ["firstName", "lastName", "middleName", "sex"]) {
+      const message = memberDetailRules[field](data[field]);
+      if (message) e[field] = message;
     }
-
-    if (!data.lastName.trim()) {
-      e.lastName = "Last name is required.";
-    } else if (!NAME_REGEX.test(data.lastName.trim())) {
-      e.lastName = "Invalid last name.";
-    }
-
-    if (
-      data.middleName.trim() &&
-      !NAME_REGEX.test(data.middleName.trim())
-    ) {
-      e.middleName = "Invalid middle name.";
-    }
-    if (!data.sex) e.sex = "Please select a sex.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -233,7 +216,7 @@ function Step1({ data, setData, onNext }) {
             maxLength={LIMITS.name}
             onChange={(e) => {
               const value = e.target.value
-              if (/^[A-Za-z\s'-]*$/.test(value)) {
+              if (NAME_TYPING.test(value)) {
                 setData({ ...data, firstName: formatPersonName(value) })
                 setErrors({ ...errors, firstName: "" })
               }
@@ -248,7 +231,7 @@ function Step1({ data, setData, onNext }) {
             maxLength={LIMITS.name}
             onChange={(e) => {
               const value = e.target.value
-              if (/^[A-Za-z\s'-]*$/.test(value)) {
+              if (NAME_TYPING.test(value)) {
                 setData({ ...data, lastName: formatPersonName(value) })
                 setErrors({ ...errors, lastName: "" })
               }
@@ -266,7 +249,7 @@ function Step1({ data, setData, onNext }) {
           onChange={(e) => {
             const value = e.target.value
 
-            if (/^[A-Za-z\s'-]*$/.test(value)) {
+            if (NAME_TYPING.test(value)) {
               setData({ ...data, middleName: formatPersonName(value) })
             }
           }}
@@ -317,26 +300,11 @@ function Step2({ data, setData, onNext, onBack }) {
 
   const validate = () => {
     const e = {};
-    if (!data.studentNo.trim()) {
-      e.studentNo = "Student number is required.";
-    } else if (studentNumberError(data.studentNo.trim())) {
-      e.studentNo = studentNumberError(data.studentNo.trim());
-    }
-
-    if (!data.yearLevel) {
-      e.yearLevel = "Please select a year level.";
-    }
-
-    const sectionNum = Number(data.section);
-
-    if (!data.section.trim()) {
-      e.section = "Section is required.";
-    } else if (
-      !Number.isInteger(sectionNum) ||
-      sectionNum < 1 ||
-      sectionNum > 99
-    ) {
-      e.section = "Section must be between 1 and 99.";
+    const studentNo = memberDetailRules.studentNumber(data.studentNo);
+    if (studentNo) e.studentNo = studentNo;
+    for (const field of ["yearLevel", "section"]) {
+      const message = memberDetailRules[field](data[field]);
+      if (message) e[field] = message;
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -354,7 +322,7 @@ function Step2({ data, setData, onNext, onBack }) {
           maxLength={LIMITS.studentNumber}
           onChange={(e) => {
             const value = e.target.value;
-            if (/^[0-9-]*$/.test(value)) {
+            if (STUDENT_NUMBER_TYPING.test(value)) {
               setData({ ...data, studentNo: value });
               setErrors({ ...errors, studentNo: "" });
             }
@@ -384,7 +352,7 @@ function Step2({ data, setData, onNext, onBack }) {
             maxLength={2}
             onChange={(e) => {
               const value = e.target.value
-              if (/^\d*$/.test(value)) {
+              if (SECTION_TYPING.test(value)) {
                 setData({ ...data, section: value })
                 setErrors({ ...errors, section: "" })
               }
@@ -414,14 +382,8 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
 
   const validate = () => {
     const e = {};
-    if (!data.hasCvsuEmail) {
-      if (!data.email.trim()) e.email = "Email address is required.";
-      else if (!/\S+@\S+\.\S+/.test(data.email)) e.email = "Enter a valid email address.";
-    }
-    if (data.hasCvsuEmail) {
-      if (!data.cvsuEmail.trim()) e.cvsuEmail = "CvSU email is required.";
-      else if (!data.cvsuEmail.endsWith("@cvsu.edu.ph")) e.cvsuEmail = "Must be a valid @cvsu.edu.ph email.";
-    }
+    const emailMessage = memberDetailRules.email(data.hasCvsuEmail ? data.cvsuEmail : data.email, data.hasCvsuEmail);
+    if (emailMessage) e[data.hasCvsuEmail ? "cvsuEmail" : "email"] = emailMessage;
     if (!data.password) {
       e.password = "Password is required.";
     } else if (!PASSWORD_REGEX.test(data.password)) {

@@ -2,6 +2,8 @@
 // person's name. The backend enforces the same date/time rules
 // (backend/src/utils/schedule.js) — these only keep the inputs in line.
 
+import { studentNumberError } from "./studentNumber.js";
+
 // Class hours: the only times a schedule may be set to.
 export const CLASS_HOURS_START = "07:00";
 export const CLASS_HOURS_END = "22:00";
@@ -79,3 +81,37 @@ export function titleCaseOnBlur(event) {
   Object.getOwnPropertyDescriptor(proto, "value").set.call(field, next);
   field.dispatchEvent(new Event("input", { bubbles: true }));
 }
+
+// ── A member's details: Registration's rules ─────────────────────────────────
+// Registration and Add Member (Members List) check the same fields with these,
+// so both accept exactly the same input and show the same messages. The
+// server checks them again (backend/src/utils/validators.js).
+
+// What may be typed at all: other characters are ignored as they are typed.
+export const NAME_TYPING = /^[A-Za-z\s'-]*$/;
+export const STUDENT_NUMBER_TYPING = /^[0-9-]*$/;
+export const SECTION_TYPING = /^\d*$/;
+
+const NAME_PATTERN = /^[A-Za-z\s'-]+$/;
+// At least 2 letters, like the server (isValidName).
+const isName = (value) => value.trim().length >= 2 && NAME_PATTERN.test(value.trim());
+
+// Each returns the message to show, or "" when the value is fine.
+export const memberDetailRules = {
+  firstName: (value) => (!value.trim() ? "First name is required." : !isName(value) ? "Invalid first name." : ""),
+  lastName: (value) => (!value.trim() ? "Last name is required." : !isName(value) ? "Invalid last name." : ""),
+  middleName: (value) => (value.trim() && !isName(value) ? "Invalid middle name." : ""),
+  sex: (value) => (!value ? "Please select a sex." : ""),
+  studentNumber: (value) => (!value.trim() ? "Student number is required." : studentNumberError(value.trim()) || ""),
+  yearLevel: (value) => (!value ? "Please select a year level." : ""),
+  section: (value) => {
+    const number = Number(value);
+    if (!value.trim()) return "Section is required.";
+    return !Number.isInteger(number) || number < 1 || number > 99 ? "Section must be between 1 and 99." : "";
+  },
+  // A CvSU email unless the student has none, then any valid email.
+  email: (value, hasCvsuEmail) => {
+    if (hasCvsuEmail) return !value.trim() ? "CvSU email is required." : !value.endsWith("@cvsu.edu.ph") ? "Must be a valid @cvsu.edu.ph email." : "";
+    return !value.trim() ? "Email address is required." : !/\S+@\S+\.\S+/.test(value) ? "Enter a valid email address." : "";
+  },
+};

@@ -461,11 +461,40 @@ const updateMemberInfo = async (req, res) => {
 // away (Members, payments, certificates), but it has no password until they
 // set it from the emailed link; event check-in waits until then.
 
-// POST /api/officer/members   body: same fields as the member edit form
+
+// Add Member: the same rules and messages as Registration (the form shows
+// these too: frontend/src/utils/formInputs.js memberDetailRules). A CvSU
+// email is required unless the officer says the student has none.
+function addMemberErrors(next, hasCvsuEmail) {
+  const errors = {}
+  const name = (field, label, required) => {
+    if (!next[field]) { if (required) errors[field] = `${label} is required.` }
+    else if (!isValidName(next[field])) errors[field] = `Invalid ${label.toLowerCase()}.`
+  }
+  name('firstName', 'First name', true)
+  name('lastName', 'Last name', true)
+  name('middleName', 'Middle name', false)
+  if (next.suffix && !VALID_SUFFIXES.includes(next.suffix)) errors.suffix = 'Invalid suffix.'
+  if (!isValidSex(next.sex)) errors.sex = 'Please select a sex.'
+  if (!next.studentNumber) errors.studentNumber = 'Student number is required.'
+  else if (studentNumberError(next.studentNumber)) errors.studentNumber = studentNumberError(next.studentNumber)
+  if (!VALID_YEAR_LEVELS.includes(next.yearLevel)) errors.yearLevel = 'Please select a year level.'
+  if (!next.section) errors.section = 'Section is required.'
+  else if (!isValidSection(next.section)) errors.section = 'Section must be between 1 and 99.'
+  if (hasCvsuEmail) {
+    if (!next.email) errors.email = 'CvSU email is required.'
+    else if (!isCvsuEmail(next.email)) errors.email = 'Must be a valid @cvsu.edu.ph email.'
+  } else if (!next.email) errors.email = 'Email address is required.'
+  else if (!isValidEmail(next.email)) errors.email = 'Enter a valid email address.'
+  return errors
+}
+
+// POST /api/officer/members   body: same fields as the member edit form, plus
+// hasCvsuEmail (false when the student has no CvSU email; default true)
 const addMember = async (req, res) => {
   try {
     const next = readMemberInfo(req.body)
-    const errors = memberInfoErrors(next)
+    const errors = addMemberErrors(next, req.body?.hasCvsuEmail !== false)
     if (Object.keys(errors).length) return res.status(400).json({ message: 'Check the highlighted fields.', errors })
 
     const taken = await prisma.user.findFirst({
