@@ -217,3 +217,12 @@ test('certificate check: input longer than any certificate ID is refused without
   assert.equal(res.body.status, 'INVALID')
   assert.equal(lookups, 0)
 })
+
+// ── Search engines ────────────────────────────────────────────────────────────
+test('pages opened from one-time links are kept out of search results', () => {
+  const robots = fs.readFileSync(path.join(backend, '..', 'frontend', 'public', 'robots.txt'), 'utf8')
+  const disallowed = robots.split(/\r?\n/).filter((l) => l.startsWith('Disallow:')).map((l) => l.slice(9).trim())
+  for (const page of ['/otp', '/reset-password', '/adviser-invite', '/set-up-account']) {
+    assert.ok(disallowed.includes(page), page)
+  }
+})
