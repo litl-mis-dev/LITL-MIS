@@ -221,3 +221,37 @@ test('a certificate issued before semester folders still verifies as valid', asy
   const res = await call(certification.verifyCertificate, { params: { publicId: 'K7MP3QXA' } })
   assert.equal(res.body.status, 'VALID')
 })
+
+test('downloading an event\'s certificates gives one zip holding every file as it is', async () => {
+  addSemester('2026-2027', 'FIRST', { isActive: true })
+  const event = await createEvent('IT Week 2026')
+  const folder = db.folders.find((f) => f.eventId === event.id)
+  const files = { 'certs/LITL-0001.pdf': Buffer.from('%PDF-1.4 first certificate'), 'certs/LITL-0002.png': Buffer.from('PNG second certificate') }
+  for (const [storagePath, buffer] of Object.entries(files)) {
+    db.files.set(storagePath, buffer)
+    db.certificates.push({ id: nextId++, eventCertificationFolderId: folder.id, certificateNumber: path.basename(storagePath, path.extname(storagePath)), storagePath, createdAt: new Date() })
+  }
+
+  const headers = {}
+  const res = await new Promise((resolve) => {
+    const r = { statusCode: 200 }
+    r.status = (code) => { r.statusCode = code; return r }
+    r.json = (body) => { r.body = body; resolve(r); return r }
+    r.setHeader = (name, value) => { headers[name] = value }
+    r.send = (body) => { r.body = body; resolve(r); return r }
+    certification.downloadEventCertificatesZip({ params: { eventId: String(event.id) }, user: { id: 1 } }, r)
+  })
+
+  assert.equal(res.statusCode, 200)
+  assert.equal(headers['Content-Type'], 'application/zip')
+  assert.match(headers['Content-Disposition'], /certificates\.zip"$/)
+  const zip = res.body
+  assert.ok(Buffer.isBuffer(zip))
+  assert.equal(headers['Content-Length'], zip.length)
+  assert.equal(zip.subarray(0, 4).toString('hex'), '504b0304', 'starts like a zip file')
+  assert.equal(zip.readUInt32LE(zip.length - 22), 0x06054b50, 'ends with the zip directory')
+  assert.equal(zip.readUInt16LE(zip.length - 22 + 10), 2, 'two files in the zip')
+  for (const name of ['LITL-0001.pdf', 'LITL-0002.png']) assert.ok(zip.includes(Buffer.from(name)), name)
+  // Stored, not compressed: each file's bytes are in the zip unchanged.
+  for (const buffer of Object.values(files)) assert.ok(zip.includes(buffer))
+})

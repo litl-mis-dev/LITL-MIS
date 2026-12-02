@@ -1,6 +1,5 @@
 const crypto = require('crypto')
 const path   = require('path')
-const archiver = require('archiver')
 
 const prisma = require('../lib/prisma')
 const { LIMITS } = require('../utils/validators')
@@ -462,10 +461,12 @@ const downloadEventCertificatesZip = async (req, res) => {
 
 // Builds the zip entirely in memory and resolves with the finished Buffer.
 async function buildCertificatesZipBuffer(certificates) {
+  // archiver 8 is an ES module, so it is loaded with import() here.
+  const { ZipArchive } = await import('archiver')
   return new Promise((resolve, reject) => {
     // Certificates (PNG/PDF) are already compressed; compressing again only
     // costs CPU, so the files are stored as they are.
-    const archive = archiver('zip', { store: true })
+    const archive = new ZipArchive({ store: true })
     const chunks = []
 
     archive.on('data', (chunk) => chunks.push(chunk))
