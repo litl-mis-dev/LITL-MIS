@@ -80,10 +80,14 @@ const fakePrisma = {
     updateMany: async () => ({ count: 0 }),
     create: async ({ data }) => { db.assignments.push({ id: nextId++, ...data }); return data },
   },
-  rolePermission: { findMany: async () => db.rolePermissions },
+  rolePermission: {
+    findMany: async () => db.rolePermissions,
+    upsert: async ({ create }) => { db.rolePermissions.push(create); return create },
+  },
   announcement: { findMany: async () => [{ id: 1, title: 'Officers only' }] },
   // Snapshot + restore so a failed transaction leaves no partial writes.
   $transaction: async (fn) => {
+    if (Array.isArray(fn)) return Promise.all(fn)
     const snapshot = JSON.parse(JSON.stringify(db))
     try { return await fn(fakePrisma) } catch (err) {
       db = JSON.parse(JSON.stringify(snapshot), (k, v) => (k === 'createdAt' && v ? new Date(v) : v))
@@ -244,6 +248,32 @@ test('permissions can never be granted to the Developer role', async () => {
     body: { permissions: [{ role: 'DEVELOPER', module: 'MEMBERS_APPROVAL', level: 'EDIT' }] },
   })
   assert.equal(r.status, 400)
+})
+
+// Manage Roles is President and VP only, and only the President changes the VP's.
+test('role permissions: only the President and VP change them, never Edit on Manage Roles for others', async () => {
+  const save = (role, permissions) => call(updateRolePermissions, { user: { id: 1, role }, body: { permissions } })
+  const grant = await save('PRESIDENT_ADMIN', [{ role: 'SEN_FINANCE', module: 'SETTINGS_ROLES', level: 'EDIT' }])
+  assert.equal(grant.status, 400)
+  assert.match(grant.body.message, /Only the President and VP can have Edit on Manage Roles/)
+  assert.equal((await save('PRESIDENT_ADMIN', [{ role: 'SEN_FINANCE', module: 'SETTINGS_ROLES', level: 'VIEW' }])).status, 200)
+  assert.equal((await save('PRESIDENT_ADMIN', [{ role: 'VICE_PRESIDENT_ADMIN', module: 'MEMBER_LIST', level: 'VIEW' }])).status, 200)
+  assert.equal((await save('VICE_PRESIDENT_ADMIN', [{ role: 'SECRETARY', module: 'EVENT', level: 'EDIT' }])).status, 200)
+  const own = await save('VICE_PRESIDENT_ADMIN', [{ role: 'VICE_PRESIDENT_ADMIN', module: 'FINANCIAL', level: 'EDIT' }])
+  assert.equal(own.status, 403)
+  assert.match(own.body.message, /Only the President can change the Vice President/)
+})
+
+test('saving role permissions is behind the President/VP guard as well as Manage Roles Edit', async () => {
+  const router = require(path.join(backend, 'src/routes/rolePermission.routes'))
+  const layer = router.stack.find((l) => l.route?.path === '/' && l.route.methods.put)
+  const [, guard] = layer.route.stack.map((s) => s.handle)
+  for (const role of ['SEN_FINANCE', 'SECRETARY', 'ADVISER_DEPT_CHAIR', 'DEVELOPER']) {
+    assert.equal((await runMiddleware(guard, { user: { id: 1, role } })).passed, false, role)
+  }
+  for (const role of roles.OFFICER_MANAGERS) {
+    assert.equal((await runMiddleware(guard, { user: { id: 1, role } })).passed, true, role)
+  }
 })
 
 test('once a President exists, every Developer action is refused', async () => {

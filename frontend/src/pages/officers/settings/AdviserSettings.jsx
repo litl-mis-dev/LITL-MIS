@@ -7,7 +7,7 @@ import {
     deactivateAdviser, reactivateAdviser, changeAdviserTitle,
 } from "../../../services/adviser.service.js";
 import RequiredMark from "../../../components/ui/RequiredMark.jsx";
-import { formatPersonName } from "../../../utils/formInputs.js";
+import { formatPersonName, SUFFIX_OPTIONS } from "../../../utils/formInputs.js";
 import CharCount from "../../../components/ui/CharCount.jsx";
 import OptionalMark from "../../../components/ui/OptionalMark.jsx";
 import { LIMITS } from "../../../utils/fieldLimits.js";
@@ -135,9 +135,11 @@ export default function AdviserSettings() {
                     </label>
                     <label>
                         <span className="mb-1 block text-sm font-medium text-gray-700">Suffix<OptionalMark /></span>
-                        <input className={inputClass} value={form.suffix} maxLength={LIMITS.suffix} placeholder="Jr., III"
-                            onChange={(e) => setForm({ ...form, suffix: e.target.value })} />
-                        <CharCount value={form.suffix} max={LIMITS.suffix} />
+                        <select className={inputClass} value={form.suffix}
+                            onChange={(e) => setForm({ ...form, suffix: e.target.value })}>
+                            <option value="">None</option>
+                            {SUFFIX_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+                        </select>
                     </label>
                     <label>
                         <span className="mb-1 block text-sm font-medium text-gray-700">Email<RequiredMark /></span>

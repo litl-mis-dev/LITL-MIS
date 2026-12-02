@@ -110,7 +110,7 @@ test('R3-07: announcement title and message have length limits', async () => {
     return res
   }
   const base = { recipients: 'BOTH', priority: 'NORMAL' }
-  assert.match((await call({ ...base, title: 'x'.repeat(51), message: 'ok' })).body.message, /50 characters/)
+  assert.match((await call({ ...base, title: 'x'.repeat(256), message: 'ok' })).body.message, /255 characters/)
   assert.match((await call({ ...base, title: 'ok', message: 'x'.repeat(1001) })).body.message, /1000 characters/)
   assert.equal((await call({ ...base, title: ['a'], message: 'ok' })).statusCode, 400)
   assert.equal((await call({ ...base, title: '   ', message: 'ok' })).statusCode, 400)

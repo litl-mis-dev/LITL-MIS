@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ModalPortal from '../../../components/ui/ModalPortal.jsx'
 import RequiredMark from '../../../components/ui/RequiredMark.jsx'
 import { recordAmountSpent } from '../../../services/financial.service'
+import { LIMITS } from '../../../utils/fieldLimits.js'
 
 const CONFIRM_KEYWORD = 'CONFIRM'
 
@@ -74,7 +75,7 @@ export default function AmountSpentDialog({ row, onClose, onSaved }) {
 
             <div>
               <label className="block text-sm font-medium text-gray-700" htmlFor="amount-spent">New amount spent<RequiredMark /></label>
-              <input id="amount-spent" type="text" inputMode="decimal" value={amount} autoFocus
+              <input id="amount-spent" type="text" inputMode="decimal" value={amount} maxLength={LIMITS.amount} autoFocus
                 onChange={e => { setAmount(e.target.value.replace(/[^0-9.]/g, '')); setServerError('') }}
                 aria-invalid={Boolean(amountError)} aria-describedby="amount-spent-help"
                 className={`mt-1 w-full rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 ${amountError ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:border-orange-500 focus:ring-orange-200'}`}
@@ -90,7 +91,7 @@ export default function AmountSpentDialog({ row, onClose, onSaved }) {
               <label className="block text-sm font-medium text-gray-700" htmlFor="amount-spent-confirm">
                 Type <span className="font-mono font-semibold">{CONFIRM_KEYWORD}</span> to record it<RequiredMark />
               </label>
-              <input id="amount-spent-confirm" type="text" value={confirmInput} autoComplete="off"
+              <input id="amount-spent-confirm" type="text" value={confirmInput} maxLength={CONFIRM_KEYWORD.length} autoComplete="off"
                 onChange={e => setConfirmInput(e.target.value)} disabled={isSaving}
                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200" />
             </div>

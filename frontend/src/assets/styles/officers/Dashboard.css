@@ -1090,12 +1090,25 @@ button {
   text-align: center;
 }
 
+/* Search, Download PDF and Advanced Filter share one row; the search box
+   gives up width first. Phones (640px and below) stack them as before. */
 .activity-logs__search {
-  flex: 0 1 300px;
+  flex: 1 1 300px;
 }
 
 .activity-logs__actions {
-  width: min(100%, 520px);
+  width: min(100%, 680px);
+}
+
+@media (min-width: 641px) {
+  .activity-logs__actions {
+    flex-wrap: nowrap;
+  }
+
+  .activity-logs__actions > .btn,
+  .activity-logs__actions > .advanced-filter-actions {
+    flex: 0 0 auto;
+  }
 }
 
 .activity-logs-table-wrapper {

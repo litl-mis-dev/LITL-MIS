@@ -1,5 +1,6 @@
 const path = require('path')
 const prisma = require('../lib/prisma')
+const { LIMITS } = require('../utils/validators')
 const { logError } = require('../utils/logger')
 const { writeAuditLog } = require('../utils/auditLog')
 const { AUDIT_ACTIONS } = require('../utils/auditActions')
@@ -19,7 +20,7 @@ const {
 const { emitToAll } = require('../realtime/socket')
 
 
-const MAX_NAME_LENGTH = 50
+const MAX_NAME_LENGTH = LIMITS.documentName
 
 // ── Shared include/select shape ─────────────────────────────────────────────────
 
@@ -133,7 +134,7 @@ async function grantDefaultOfficerAccess(tx, documentId, ownerId, currentOfficer
 
 const listDocuments = async (req, res) => {
   try {
-    const search = String(req.query.search ?? '').trim().toLowerCase()
+    const search = String(req.query.search ?? '').trim().toLowerCase().slice(0, LIMITS.search)
 
     const [allDocs, currentOfficerIds] = await Promise.all([
       prisma.documentItem.findMany({ include: DOCUMENT_INCLUDE, orderBy: { name: 'asc' } }),

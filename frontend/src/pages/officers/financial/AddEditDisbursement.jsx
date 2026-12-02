@@ -398,7 +398,7 @@ export default function AddDisbursement({ onSuccess, buttonLabel = 'Add Disburse
                     <label className="block text-sm font-medium text-gray-700">
                       Type <span className="font-mono font-bold">{CONFIRM_KEYWORD}</span> to confirm:<RequiredMark />
                     </label>
-                    <input type="text" value={confirmInput}
+                    <input type="text" value={confirmInput} maxLength={CONFIRM_KEYWORD.length}
                       onChange={e => setConfirmInput(e.target.value)}
                       disabled={isSubmitting}
                       placeholder={CONFIRM_KEYWORD}

@@ -1,7 +1,7 @@
-import api from './api'
+import api, { cachedGet } from './api'
 
 export const getDocumentAssets = () =>
-  api.get('/document-assets').then(r => r.data)
+  cachedGet('/document-assets').then(r => r.data)
 
 export const uploadDocumentAsset = (assetType, file) => {
   const formData = new FormData()

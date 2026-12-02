@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { requestPasswordReset } from '../services/auth.service'
 import '../assets/styles/auth/LoginOTP.css'
 import RequiredMark from '../components/ui/RequiredMark.jsx'
+import { LIMITS } from '../utils/fieldLimits.js'
 
 function ForgotPassword() {
   const navigate = useNavigate()
@@ -72,7 +73,7 @@ function ForgotPassword() {
               type="email"
               placeholder="Enter your registered email"
               autoComplete="email"
-              maxLength={254}
+              maxLength={LIMITS.email}
               value={email}
               onChange={(e) => { setEmail(e.target.value); setError('') }}
               required

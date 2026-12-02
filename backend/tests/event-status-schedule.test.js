@@ -6,6 +6,9 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const test = require('node:test')
 
+// Events may be scheduled only this year or next, so tests use next year.
+const NEXT_YEAR = new Date().getFullYear() + 1
+
 const backend = path.resolve(__dirname, '..')
 const stub = (rel, exports) => { require.cache[require.resolve(path.join(backend, rel))] = { exports } }
 
@@ -125,14 +128,14 @@ test('an Open event goes back to Coming soon only with a start that is still ahe
   assert.equal(events[0].status, 'OPEN')
 
   // Rescheduled to a later date in the same save: allowed.
-  res = await call(eventCtrl.updateEvent, { params: { id: '1' }, body: { status: 'Coming soon', date: '2099-01-01' } })
+  res = await call(eventCtrl.updateEvent, { params: { id: '1' }, body: { status: 'Coming soon', date: `${NEXT_YEAR}-01-01` } })
   assert.equal(res.statusCode, 200)
   assert.equal(events[0].status, 'COMING_SOON')
-  assert.equal(events[0].date, '2099-01-01')
+  assert.equal(events[0].date, `${NEXT_YEAR}-01-01`)
 })
 
 test('the API logs a manual forward change', async () => {
-  reset([seminar({ status: 'OPEN', date: '2099-01-01' })])
+  reset([seminar({ status: 'OPEN', date: `${NEXT_YEAR}-01-01` })])
   const res = await call(eventCtrl.updateEvent, { params: { id: '1' }, body: { status: 'Closed' } })
   assert.equal(res.statusCode, 200)
   assert.equal(events[0].status, 'CLOSED')
@@ -141,15 +144,15 @@ test('the API logs a manual forward change', async () => {
 })
 
 test('an Open event cannot be rescheduled', async () => {
-  reset([seminar({ status: 'OPEN', date: '2099-01-01' })])
-  const res = await call(eventCtrl.updateEvent, { params: { id: '1' }, body: { date: '2099-02-01' } })
+  reset([seminar({ status: 'OPEN', date: `${NEXT_YEAR}-01-01` })])
+  const res = await call(eventCtrl.updateEvent, { params: { id: '1' }, body: { date: `${NEXT_YEAR}-02-01` } })
   assert.equal(res.statusCode, 400)
   assert.match(res.body.message, /only be changed while the event is Coming soon/)
 })
 
 test('a new event cannot start as Closed or Cancelled', async () => {
   reset([])
-  const body = { title: 'Seminar', date: '2099-01-01', time: '10:00', location: 'Gym', Proponent: 'LITL', description: 'x', access: ['Members'] }
+  const body = { title: 'Seminar', date: `${NEXT_YEAR}-01-01`, time: '10:00', location: 'Gym', Proponent: 'LITL', description: 'x', access: ['Members'] }
   for (const status of ['Closed', 'Cancelled']) {
     const res = await call(eventCtrl.createEvent, { body: { ...body, status } })
     assert.equal(res.statusCode, 400, status)

@@ -12,6 +12,7 @@ import { downloadReturnFundCertificate, viewReturnFundCertificate } from "../../
 import {
     listSemesters, getArchiveSummary, getArchiveFundReport, listArchiveDisbursements, listArchiveReturnFunds,
 } from "../../../services/financial.service";
+import { LIMITS } from "../../../utils/fieldLimits.js";
 
 const RECORD_GROUPS = [
     "Fund Report",
@@ -165,7 +166,7 @@ export default function ArchiveSettings() {
                         placeholder="e.g. 2025-2026"
                         value={academicYear}
                         onChange={(event) => { userTouchedFilters.current = true; setAcademicYear(event.target.value); }}
-                        maxLength={9}
+                        maxLength={LIMITS.schoolYear}
                         aria-invalid={Boolean(yearError)}
                         aria-describedby={yearError ? "archive-year-error" : undefined}
                     />

@@ -1,5 +1,6 @@
 const Decimal = require('decimal.js')
 const prisma = require('../lib/prisma')
+const { LIMITS } = require('../utils/validators')
 const { logError } = require('../utils/logger')
 const { writeAuditLog } = require('../utils/auditLog')
 const { AUDIT_ACTIONS } = require('../utils/auditActions')
@@ -75,8 +76,8 @@ const createCategoriesBatch = async (req, res) => {
 
     for (const [i, cat] of categories.entries()) {
       const name = cat.name || cat.categories
-      if (!name || !name.trim() || name.trim().length < 2 || name.trim().length > 50) {
-        errors.push(`Category ${i + 1}: Name must be 2–50 characters.`)
+      if (!name || !name.trim() || name.trim().length < 2 || name.trim().length > LIMITS.fundCategory) {
+        errors.push(`Category ${i + 1}: Name must be 2–${LIMITS.fundCategory} characters.`)
       } else if (name.trim().toLowerCase() === RESERVED_CATEGORY_NAME) {
         errors.push(`Category ${i + 1}: "Turnover Fund" is a reserved, system-generated name.`)
       }
@@ -224,8 +225,8 @@ const updateCategories = async (req, res) => {
 
     for (const [i, cat] of categories.entries()) {
       const name = typeof cat.name === 'string' ? cat.name.trim() : ''
-      if (name.length < 2 || name.length > 50) {
-        errors.push(`Category ${i + 1}: Name must be 2–50 characters.`)
+      if (name.length < 2 || name.length > LIMITS.fundCategory) {
+        errors.push(`Category ${i + 1}: Name must be 2–${LIMITS.fundCategory} characters.`)
       } else if (name.toLowerCase() === RESERVED_CATEGORY_NAME) {
         errors.push(`Category ${i + 1}: "Turnover Fund" is a reserved, system-generated name.`)
       } else if (seenNames.has(name.toLowerCase())) {

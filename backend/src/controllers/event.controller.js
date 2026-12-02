@@ -1,4 +1,5 @@
 const prisma = require('../lib/prisma')
+const { LIMITS } = require('../utils/validators')
 const { logError } = require('../utils/logger')
 const { writeAuditLog } = require('../utils/auditLog')
 const { AUDIT_ACTIONS } = require('../utils/auditActions')
@@ -118,8 +119,8 @@ async function disbursementUnavailableReason(disbursementId, eventId = null) {
 // follows the same length rule as on the disbursement form.
 // Longest text each event field takes (as on the event form).
 const EVENT_TEXT_LIMITS = [
-  ['title', 'Event title', 50], ['proponent', 'Proponent', 50], ['location', 'Location', 100],
-  ['description', 'Description', 2000], ['googleFormUrl', 'Google Form URL', 191],
+  ['title', 'Event title', LIMITS.eventTitle], ['proponent', 'Proponent', LIMITS.proponent], ['location', 'Location', LIMITS.eventLocation],
+  ['description', 'Description', LIMITS.eventDescription], ['googleFormUrl', 'Google Form URL', LIMITS.url],
 ]
 function eventTextError(fields) {
   for (const [key, label, max] of EVENT_TEXT_LIMITS) {
@@ -132,7 +133,7 @@ function eventTextError(fields) {
 function linkedTitleError(title) {
   const length = title.trim().length
   if (length < 2) return 'Event title must be at least 2 characters.'
-  if (length > 50) return 'Event title must not exceed 50 characters.'
+  if (length > LIMITS.disbursementField) return `Event title must not exceed ${LIMITS.disbursementField} characters.`
   return null
 }
 
@@ -610,11 +611,15 @@ const recordAttendance = async (req, res) => {
       select: {
         id: true, firstName: true, middleName: true, lastName: true, suffix: true,
         yearLevel: true, section: true, avatar: true,
-        user: { select: { id: true, role: true, studentNumber: true } }
+        user: { select: { id: true, role: true, studentNumber: true, password: true } }
       }
     })
     if (!member) {
       return res.status(400).json({ message: INVALID_MEMBER_QR_MESSAGE })
+    }
+    // Added by the President or VP: check-in waits until they set up the account.
+    if (member.user.password === null) {
+      return res.status(400).json({ message: 'This member hasn\'t set up their account yet, so they can\'t be checked in.' })
     }
     // Advisers are not members — they can't be checked in as attendees.
     if (NON_MEMBER_ROLES.includes(member.user.role)) {

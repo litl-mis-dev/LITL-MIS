@@ -4,6 +4,7 @@ import { getMyPermissions } from '../services/rolePermission.service.js'
 import { unsubscribePush } from '../services/notification.service'
 import { disablePushNotifications } from '../utils/push'
 import { MODULES } from '../utils/permissionModules.js'
+import { clearCache } from '../services/api'
 
 // Everything hidden until the real matrix loads — MEMBER (no officer
 // role) simply never has any of these calls made for it.
@@ -32,6 +33,11 @@ export const AuthProvider = ({ children }) => {
       setPermissions(EMPTY_PERMISSIONS) // fail safe: nothing visible until it loads
     }
   }
+
+  // Saved reads (services/api.js) belong to one account and role: drop them
+  // whenever either changes, including signing out, so the next person on
+  // this browser never sees the last one's data.
+  useEffect(() => { clearCache() }, [user?.id, user?.role])
 
   const hasCheckedAuth = useRef(false)
 

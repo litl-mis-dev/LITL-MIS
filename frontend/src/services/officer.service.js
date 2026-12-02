@@ -1,20 +1,35 @@
-import api from './api'
+import api, { cachedGet } from './api'
 
 export const getPublicOfficers = () => {
-  return api.get('/officer/public-officers').then(res => res.data)
+  return cachedGet('/officer/public-officers').then(res => res.data)
 }
 
 export const getPendingUsers = () => {
-  return api.get('/officer/pending-users').then(res => res.data)
+  return cachedGet('/officer/pending-users').then(res => res.data)
 }
 
 export const approveUser = (userId) => {
   return api.put(`/officer/approve/${userId}`).then(res => res.data)
 }
 
-// Officers with Members List EDIT: fix a member's details (logged).
+// President and VP only: fix a member's details (logged).
 export const updateMemberInfo = (memberId, info) => {
   return api.put(`/officer/members/${memberId}/info`, info).then(res => res.data)
+}
+
+// President and VP only: add a student who hasn't registered. They get an
+// email link to set their password; until then the account is unclaimed.
+export const addMember = (info) => {
+  return api.post('/officer/members', info).then(res => res.data)
+}
+
+export const resendMemberSetupLink = (memberId) => {
+  return api.post(`/officer/members/${memberId}/setup-link`).then(res => res.data)
+}
+
+// Only for an unclaimed member with nothing recorded (added by mistake).
+export const deleteAddedMember = (memberId) => {
+  return api.delete(`/officer/members/${memberId}`).then(res => res.data)
 }
 
 // action: 'approve' | 'reject'. Resolves to { done, skipped, message }.
@@ -27,11 +42,11 @@ export const rejectUser = (userId) => {
 }
 
 export const getSignatories = () => {
-  return api.get('/officer/signatories').then(res => res.data)
+  return cachedGet('/officer/signatories').then(res => res.data)
 }
 
 export const getApprovedMembers = () => {
-  return api.get('/officer/members').then(res => res.data)
+  return cachedGet('/officer/members').then(res => res.data)
 }
 
 // Checks a scanned member QR on the server; resolves to { memberId }.
@@ -41,7 +56,7 @@ export const scanMemberQr = (qrCode) => {
 
 // Adviser / Dept. Chair accounts — used by Manage Roles only (not members).
 export const getAdvisers = () => {
-  return api.get('/officer/advisers').then(res => res.data)
+  return cachedGet('/officer/advisers').then(res => res.data)
 }
 
 // ─── Officer assignment ─────────────────────────────────────────────────────
@@ -63,7 +78,7 @@ export const updateMemberStatus = (memberId, status) => {
 // ─── Members List (automatic approval) ──────────────────────────────────────
 
 export const getMembersList = () => {
-  return api.get('/officer/members-list').then(res => res.data)
+  return cachedGet('/officer/members-list').then(res => res.data)
 }
 
 // rows: [{ row, studentNumber, lastName }]; mode: 'add' | 'replace'

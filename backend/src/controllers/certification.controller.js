@@ -3,6 +3,7 @@ const path   = require('path')
 const archiver = require('archiver')
 
 const prisma = require('../lib/prisma')
+const { LIMITS } = require('../utils/validators')
 const { logError } = require('../utils/logger')
 const { writeAuditLog } = require('../utils/auditLog')
 const { AUDIT_ACTIONS } = require('../utils/auditActions')
@@ -359,8 +360,8 @@ const revokeCertificate = async (req, res) => {
   try {
     const id = Number(req.params.id)
     const { reason } = req.body
-    if (reason != null && (typeof reason !== 'string' || reason.trim().length > 300)) {
-      return res.status(400).json({ message: 'Reason must not exceed 300 characters.' })
+    if (reason != null && (typeof reason !== 'string' || reason.trim().length > LIMITS.revokeReason)) {
+      return res.status(400).json({ message: `Reason must not exceed ${LIMITS.revokeReason} characters.` })
     }
 
     const certificate = await prisma.certificate.findUnique({ where: { id } })
@@ -499,7 +500,8 @@ async function buildCertificatesZipBuffer(certificates) {
 const verifyCertificate = async (req, res) => {
   try {
     const rawInput = String(req.params.publicId || '').trim()
-    if (!rawInput) {
+    // Nothing longer than the 64-character certificate hash can match.
+    if (!rawInput || rawInput.length > LIMITS.certificateId) {
       return res.json({ status: 'INVALID', reason: 'No certificate matches this ID or QR code.' })
     }
 

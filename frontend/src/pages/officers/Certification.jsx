@@ -698,11 +698,11 @@ function RevokeModal({ certificate, reason, onReasonChange, error, isSubmitting,
               onChange={(event) => onReasonChange(event.target.value)}
               placeholder="e.g. Issued in error, duplicate submission…"
               rows={3}
-              maxLength={300}
+              maxLength={LIMITS.revokeReason}
               autoFocus
               disabled={isSubmitting}
             />
-            <CharCount value={reason} max={300} />
+            <CharCount value={reason} max={LIMITS.revokeReason} />
           </label>
           {error && <p className="certification-upload-error" role="alert">{error}</p>}
           <div className="member-modal__actions">

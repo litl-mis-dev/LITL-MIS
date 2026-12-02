@@ -19,6 +19,7 @@ const {
   resendEmailChangeOtp,
   verifyEmailChange,
   uploadAvatar, getAvatarImage,
+  lookupAccountSetup, completeAccountSetup,
 } = require('../controllers/auth.controller')
 
 const authMiddleware = require('../middleware/auth.middleware')
@@ -40,6 +41,7 @@ const {
   changePasswordLimiter,
   emailChangeLimiter,
   verifyEmailChangeLimiter,
+  memberSetupLinkLimiter,
 } = require('../middleware/rateLimit.middleware')
 
 const { getMyPaymentHistory } = require('../controllers/payment.controller')
@@ -51,6 +53,10 @@ router.post('/verify-email-otp', verifyOtpIpLimiter, verifyOtpLimiter, verifyEma
 router.post('/resend-otp', otpResendIpLimiter, otpResendLimiter, resendOtp)
 
 router.get('/pending-registration', getPendingRegistration)
+
+// Members added by the President or VP set their password from the emailed link.
+router.post('/account-setup/lookup', memberSetupLinkLimiter, lookupAccountSetup)
+router.post('/account-setup', memberSetupLinkLimiter, completeAccountSetup)
 
 router.post('/login', loginIpLimiter, loginLimiter, login)
 router.post('/logout', logout)

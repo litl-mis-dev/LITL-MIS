@@ -1,10 +1,10 @@
-import api from './api'
+import api, { cachedGet } from './api'
 
 export const fetchDocuments = (search = '') =>
-    api.get('/documents', { params: search ? { search } : {} }).then((res) => res.data)
+    cachedGet('/documents', { params: search ? { search } : {} }).then((res) => res.data)
 
 export const fetchShareableOfficers = () =>
-    api.get('/documents/officers').then((res) => res.data)
+    cachedGet('/documents/officers').then((res) => res.data)
 
 export const createFolder = (name, parentId) =>
     api.post('/documents/folders', { name, parentId }).then((res) => res.data)

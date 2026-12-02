@@ -4,7 +4,7 @@ import AuthHeader from '../../components/AuthHeader'
 import { acceptAdviserInvite, lookupAdviserInvite } from '../../services/adviser.service'
 import '../../assets/styles/auth/LoginOTP.css'
 import RequiredMark from '../../components/ui/RequiredMark.jsx'
-import { formatPersonName } from '../../utils/formInputs.js'
+import { formatPersonName, SUFFIX_OPTIONS } from '../../utils/formInputs.js'
 import CharCount from '../../components/ui/CharCount.jsx'
 import OptionalMark from '../../components/ui/OptionalMark.jsx'
 import { LIMITS } from '../../utils/fieldLimits.js'
@@ -102,8 +102,10 @@ export default function AcceptAdviserInvite() {
               </label>
               <label className="field">
                 <span>Suffix<OptionalMark /></span>
-                <input type="text" value={form.suffix} onChange={update('suffix')} maxLength={LIMITS.suffix} placeholder="Jr., III" />
-                <CharCount value={form.suffix} max={LIMITS.suffix} />
+                <select value={form.suffix} onChange={update('suffix')}>
+                  <option value="">None</option>
+                  {SUFFIX_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
               </label>
               <fieldset className="field field--radios">
                 <legend>Sex<RequiredMark /></legend>

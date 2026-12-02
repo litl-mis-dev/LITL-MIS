@@ -167,13 +167,22 @@ enum AnnouncementPriority {
 
 model User {
   id                  Int        @id @default(autoincrement())
-  studentNumber       String?    @unique // students only — advisers have none
-  email               String     @unique
+  studentNumber       String?    @unique @db.VarChar(20) // students only — advisers have none
+  email               String     @unique @db.VarChar(254)
   emailType           EmailType
-  password            String
+  // Empty until the student sets it: a member added by the President or VP
+  // has no password until they claim the account from the emailed link.
+  password            String?
   role                Role       @default(MEMBER)
   status              UserStatus @default(PENDING_OFFICER_APPROVAL)
   adviserTitle        AdviserTitle? // only for role ADVISER_DEPT_CHAIR
+
+  // Added by the President or VP instead of registering. Unclaimed until
+  // claimedAt is set; the link to claim it is stored only as a SHA-256 hash.
+  addedById           Int?
+  claimTokenHash      String?    @unique @db.Char(64)
+  claimExpiresAt      DateTime?
+  claimedAt           DateTime?
 
   failedLoginAttempts Int        @default(0)
   lockedUntil         DateTime?
@@ -222,15 +231,20 @@ model User {
   sentAdviserInvites     AdviserInvite[] @relation("AdviserInviteSentBy")
   addedMembersListEntries     MembersListEntry[]  @relation("MembersListEntryAddedBy")
   acceptedAdviserInvite  AdviserInvite?  @relation("AdviserInviteAcceptedBy")
+
+  addedBy      User?  @relation("MemberAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  addedMembers User[] @relation("MemberAddedBy")
+
+  @@index([addedById])
 }
 
 model Member {
   id         Int          @id @default(autoincrement())
   userId     Int          @unique
-  firstName  String
-  middleName String?
-  lastName   String
-  suffix     String?
+  firstName  String @db.VarChar(255)
+  middleName String? @db.VarChar(255)
+  lastName   String @db.VarChar(255)
+  suffix     String? @db.VarChar(10)
   sex        Sex
   yearLevel  String? // students only — advisers have none
   section    String? // students only — advisers have none
@@ -264,15 +278,15 @@ model PendingRegistration {
   id            Int       @id @default(autoincrement())
   token         String    @unique
 
-  firstName     String
-  middleName    String?
-  lastName      String
-  suffix        String?
+  firstName     String @db.VarChar(255)
+  middleName    String? @db.VarChar(255)
+  lastName      String @db.VarChar(255)
+  suffix        String? @db.VarChar(10)
   sex           Sex
-  studentNumber String    @unique
+  studentNumber String    @unique @db.VarChar(20)
   yearLevel     String
   section       String
-  email         String    @unique
+  email         String    @unique @db.VarChar(254)
   emailType     EmailType
   password      String
 
@@ -396,7 +410,7 @@ model Payment {
 
 model FundCategory {
   id                    Int      @id @default(autoincrement())
-  name                  String
+  name                  String @db.VarChar(255)
   percentage            Decimal  @db.Decimal(5, 2)
   semesterId            Int
   isArchived            Boolean  @default(false)
@@ -417,19 +431,19 @@ model FundCategory {
 model Disbursement {
   id                  Int      @id @default(autoincrement())
   reference           String   @unique
-  name                String
+  name                String @db.VarChar(255)
   amount              Decimal  @db.Decimal(10, 2)
-  purposeOfFund       String   @db.Text
-  titleOfActivities   String
+  purposeOfFund       String @db.VarChar(255)
+  titleOfActivities   String @db.VarChar(255)
   fundCategoryId      Int
   semesterId          Int
 
-  disbursedBy         String
-  disbursedByPosition String
-  approvedBy          String
-  approvedByPosition  String
-  receivedBy          String
-  receivedByPosition  String
+  disbursedBy         String @db.Text
+  disbursedByPosition String @db.VarChar(255)
+  approvedBy          String @db.Text
+  approvedByPosition  String @db.VarChar(255)
+  receivedBy          String @db.VarChar(255)
+  receivedByPosition  String @db.VarChar(255)
 
   isArchived  Boolean  @default(false)
   createdById Int
@@ -451,18 +465,18 @@ model Disbursement {
 model ReturnFund {
   id                 Int      @id @default(autoincrement())
   reference          String   @unique
-  receivedFrom       String
+  receivedFrom       String @db.VarChar(255)
   amount             Decimal  @db.Decimal(10, 2)
   disbursementId     Int
 
-  refundedBy         String
-  refundedByPosition String
-  receivedBy         String
-  receivedByPosition String
-  auditedBy          String
-  auditedByPosition  String
-  approvedBy         String
-  approvedByPosition String
+  refundedBy         String @db.VarChar(255)
+  refundedByPosition String @db.VarChar(255)
+  receivedBy         String @db.Text
+  receivedByPosition String @db.VarChar(255)
+  auditedBy          String @db.Text
+  auditedByPosition  String @db.VarChar(255)
+  approvedBy         String @db.Text
+  approvedByPosition String @db.VarChar(255)
 
   // Set (to disbursementId) only on the return created automatically with its
   // disbursement; unique, so a disbursement can never get a second one.
@@ -492,7 +506,7 @@ model Audit {
   disbursementId Int?        @unique
   returnFundId   Int?        @unique
   status         AuditStatus @default(PENDING)
-  remarks        String?     @db.Text
+  remarks        String? @db.VarChar(255)
 
   reviewedById Int?
   reviewedAt   DateTime?
@@ -510,16 +524,16 @@ model Audit {
 // Organization events. Access is stored as a JSON array string: ["Members","Officers"]
 model Event {
   id            Int         @id @default(autoincrement())
-  title         String
+  title         String @db.VarChar(255)
   date          String      // "YYYY-MM-DD" — stored as string to avoid TZ issues
   time          String      // "HH:MM" 24-hour format
-  location      String
-  proponent     String
+  location      String @db.VarChar(255)
+  proponent     String @db.VarChar(255)
   description   String      @db.Text
   status        EventStatus @default(COMING_SOON)
   access        String      @db.Text    // JSON: ["Members"] | ["Officers"] | ["Members","Officers"]
   hasGoogleForm Boolean     @default(false)
-  googleFormUrl String?
+  googleFormUrl String? @db.VarChar(255)
   // Dedicated budget shown to viewers. Null only for events created before
   // budgets existed; every new event must have one.
   budget        Decimal?    @db.Decimal(10, 2)
@@ -562,7 +576,7 @@ model PendingEmailChange {
   id            Int      @id @default(autoincrement())
   token         String   @unique   // opaque handle returned to the frontend
   userId        Int      @unique   // one-at-a-time per user
-  newEmail      String             // the address being claimed
+  newEmail      String @db.VarChar(254) // the address being claimed
   otpCodeHash   String
   otpExpiresAt  DateTime
   otpAttempts   Int      @default(0)
@@ -578,7 +592,7 @@ model PendingEmailChange {
 model DocumentItem {
   id               Int              @id @default(autoincrement())
   type             DocumentItemType
-  name             String
+  name             String @db.VarChar(255)
   parentId         Int?
   previousParentId Int?             // remembers original folder while trashed, for Restore
   ownerId          Int
@@ -703,7 +717,7 @@ model Certificate {
   issuedById   Int
   revokedById  Int?
   revokedAt    DateTime?
-  revokeReason String?   @db.Text
+  revokeReason String? @db.VarChar(255)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -747,8 +761,8 @@ model MembershipCertificate {
 // automatically. Only these two fields are kept (Data Privacy Act).
 model MembersListEntry {
   id            Int      @id @default(autoincrement())
-  studentNumber String   @unique
-  lastName      String
+  studentNumber String   @unique @db.VarChar(20)
+  lastName      String @db.VarChar(255)
   addedById     Int
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -763,7 +777,7 @@ model Notification {
   id        Int              @id @default(autoincrement())
   userId    Int
   type      NotificationType
-  title     String
+  title     String @db.VarChar(255)
   message   String           @db.Text
   link      String?
   // Used only for grouped notifications (e.g. pending member approvals) so
@@ -781,7 +795,7 @@ model Notification {
 
 model Announcement {
   id          Int                   @id @default(autoincrement())
-  title       String
+  title       String @db.VarChar(255)
   message     String                @db.Text
   recipients  AnnouncementRecipient
   priority    AnnouncementPriority  @default(NORMAL)
@@ -826,10 +840,10 @@ model DeveloperAccount {
 // invite (not accepted, not revoked, not expired) holds a seat.
 model AdviserInvite {
   id             Int          @id @default(autoincrement())
-  email          String
-  firstName      String
-  lastName       String
-  suffix         String?
+  email          String @db.VarChar(254)
+  firstName      String @db.VarChar(255)
+  lastName       String @db.VarChar(255)
+  suffix         String? @db.VarChar(10)
   title          AdviserTitle
   tokenHash      String       @unique @db.Char(64)
   expiresAt      DateTime

@@ -108,7 +108,27 @@ const adviserInviteSendLimiter = rateLimit({
   legacyHeaders: false,
 })
 
+// The member account setup link (opening it and setting the password), and
+// the President/VP adding members or resending their setup emails.
+const memberSetupLinkLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { message: 'Too many attempts. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+})
+
+const memberSetupSendLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { message: 'Too many setup emails. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+})
+
 module.exports = {
+  memberSetupLinkLimiter,
+  memberSetupSendLimiter,
   adviserInviteLinkLimiter,
   adviserInviteSendLimiter,
   publicVerifyLimiter,

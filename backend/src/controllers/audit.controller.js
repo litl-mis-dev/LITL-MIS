@@ -1,4 +1,5 @@
 const prisma = require('../lib/prisma')
+const { LIMITS } = require('../utils/validators')
 const { logError } = require('../utils/logger')
 const { writeAuditLog } = require('../utils/auditLog')
 const { AUDIT_ACTIONS } = require('../utils/auditActions')
@@ -72,8 +73,8 @@ const reviewAudit = async (req, res) => {
     if (remarks !== undefined && remarks !== null && typeof remarks !== 'string') {
       return res.status(400).json({ message: 'Remarks must be text.' })
     }
-    if (typeof remarks === 'string' && remarks.trim().length > 1000) {
-      return res.status(400).json({ message: 'Remarks must not exceed 1000 characters.' })
+    if (typeof remarks === 'string' && remarks.trim().length > LIMITS.remarks) {
+      return res.status(400).json({ message: `Remarks must not exceed ${LIMITS.remarks} characters.` })
     }
 
     if (!VALID_STATUSES.includes(status)) {

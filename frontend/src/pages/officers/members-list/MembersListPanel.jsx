@@ -325,7 +325,7 @@ function AddStudentModal({ onNext, onClose }) {
                         <label className="dash-form__field">
                             <span>Student Number<RequiredMark /></span>
                             <input value={studentNumber} onChange={(e) => setStudentNumber(e.target.value)}
-                                placeholder="e.g. 2026-100-1234" maxLength={20} required autoFocus />
+                                placeholder="e.g. 2026-100-1234" maxLength={LIMITS.studentNumber} required autoFocus />
                         </label>
                         <label className="dash-form__field">
                             <span>Last Name<RequiredMark /></span>

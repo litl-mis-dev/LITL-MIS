@@ -5,6 +5,7 @@ import AuthHeader from '../../components/AuthHeader'
 import { ROLE_HOME } from '../../utils/roles'
 import '../../assets/styles/auth/LoginOTP.css'
 import RequiredMark from '../../components/ui/RequiredMark.jsx'
+import { LIMITS } from '../../utils/fieldLimits.js'
 
 function IconInput({ icon, error, ...props }) {
   return (
@@ -68,7 +69,7 @@ function Login() {
                 name="identifier"
                 placeholder="Enter your email or student number"
                 autoComplete="username"
-                maxLength={254}
+                maxLength={LIMITS.email}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
@@ -81,7 +82,7 @@ function Login() {
                 <IconInput
                   type={visiblePassword ? 'text' : 'password'}
                   name="password"
-                  maxLength={72}
+                  maxLength={LIMITS.password}
                   placeholder="Enter your password"
                   autoComplete="current-password"
                   value={password}

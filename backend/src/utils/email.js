@@ -254,6 +254,37 @@ const sendAdviserInviteEmail = async ({ toEmail, firstName, titleLabel, link, ex
   })
 }
 
+// Sent when the President or VP adds a member who hasn't registered: the link
+// lets them set a password and start using the account. The one-time token is
+// in the URL fragment (#token=…), so it stays out of hosting access logs.
+const sendMemberSetupEmail = async ({ toEmail, firstName, link, expiresAt }) => {
+  const name = escapeHtml(firstName || 'there')
+  const expires = escapeHtml(new Date(expiresAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }))
+  const href = escapeHtml(link)
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+      <h2 style="color: #1a1a1a;">Set up your LITL account</h2>
+      <p style="color: #444; font-size: 14px;">Hello ${name},</p>
+      <p style="color: #444; font-size: 14px;">
+        An LITL officer added you as a member of the League of Information Technology Leaders.
+        Open the link below to set your password and start using your account.
+      </p>
+      ${emailButton(href, 'Set up my account')}
+      <p style="color: #888; font-size: 12px; word-break: break-all;">
+        Button not working? Copy this link into your browser:<br />
+        <a href="${href}" style="color: ${BRAND_ORANGE};">${href}</a>
+      </p>
+      <p style="color: #888; font-size: 12px;">
+        This link works once and expires on ${expires} (Philippine time). If you weren't expecting
+        this email, you can ignore it or contact an LITL officer.
+      </p>
+    </div>
+  `
+
+  await sendMail({ to: toEmail, subject: 'Set up your LITL account', html })
+}
+
 // Sent to the old and the new address when an officer corrects a member's
 // email, so a wrong change doesn't go unnoticed.
 const sendEmailChangedByOfficerEmail = async (toEmail, { memberName, newEmail, isOldAddress }) => {
@@ -272,4 +303,4 @@ const sendEmailChangedByOfficerEmail = async (toEmail, { memberName, newEmail, i
   await sendMail({ to: toEmail, subject: 'Your LITL email address was updated', html })
 }
 
-module.exports = { sendEmailChangedByOfficerEmail, sendOtpEmail, sendPaymentReminderEmail, sendContactFormEmail, sendRegistrationStatusEmail, sendAdviserInviteEmail }
+module.exports = { sendEmailChangedByOfficerEmail, sendOtpEmail, sendPaymentReminderEmail, sendContactFormEmail, sendRegistrationStatusEmail, sendAdviserInviteEmail, sendMemberSetupEmail }

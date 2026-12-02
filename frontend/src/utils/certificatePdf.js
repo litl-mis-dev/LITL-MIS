@@ -238,16 +238,34 @@ export function drawDocumentMetaFields(context, { leftLabel, leftValue, rightLab
     drawText(context, leftValueText, leftValueX, y, { font: FORM_FONT, color: TEXT });
     drawLine(context, leftValueX - 8, y + 5, leftLineEnd, y + 5, 2, TEXT);
 
-    // Right field (styled like "Issue No.:"), right-aligned to the content edge
-    const rightValueText = getValue(rightValue, "");
-    const rightLineWidth = Math.max(measure(rightValueText, false) + 16, 120);
-    const rightValueX    = contentRight - rightLineWidth + 8;
-    const rightLabelX    = rightValueX - labelGap - measure(rightLabel, true);
-    drawText(context, rightLabel, rightLabelX, y, { font: FORM_FONT, color: TEXT, bold: true });
-    drawText(context, rightValueText, rightValueX, y, { font: FORM_FONT, color: TEXT });
-    drawLine(context, rightValueX - 8, y + 5, contentRight, y + 5, 2, TEXT);
+    // Right field (styled like "Issue No.:"), right-aligned to the content edge.
+    // Left out when there is none, so a row can hold a single field.
+    if (rightLabel) {
+        const rightValueText = getValue(rightValue, "");
+        const rightLineWidth = Math.max(measure(rightValueText, false) + 16, 120);
+        const rightValueX    = contentRight - rightLineWidth + 8;
+        const rightLabelX    = rightValueX - labelGap - measure(rightLabel, true);
+        drawText(context, rightLabel, rightLabelX, y, { font: FORM_FONT, color: TEXT, bold: true });
+        drawText(context, rightValueText, rightValueX, y, { font: FORM_FONT, color: TEXT });
+        drawLine(context, rightValueX - 8, y + 5, contentRight, y + 5, 2, TEXT);
+    }
 
     context.restore();
+}
+
+// Names and positions can be up to 255 characters: shrink the font (to 16px
+// at the smallest) until the text fits its signature line, then cut it with
+// "…" if it still doesn't. Leaves context.font set for drawing.
+function fitSignatureLine(context, text, maxWidth, bold) {
+    const value = String(text ?? "");
+    let size = 24;
+    const setFont = () => { context.font = `${bold ? "700 " : ""}${size}px Arial`; };
+    setFont();
+    while (size > 16 && context.measureText(value).width > maxWidth) { size -= 1; setFont(); }
+    if (context.measureText(value).width <= maxWidth) return value;
+    let cut = value;
+    while (cut.length > 1 && context.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
+    return `${cut.trimEnd()}…`;
 }
 
 export function drawSignatureBlock(context, label, name, position, x, y, width) {
@@ -260,14 +278,12 @@ export function drawSignatureBlock(context, label, name, position, x, y, width) 
     context.fillText(label, x, y);
 
     const nameY = y + 80;
-    context.font = `700 ${FORM_FONT}`;
-    context.fillText(formatSignatureName(name), x, nameY);
+    context.fillText(fitSignatureLine(context, formatSignatureName(name), width, true), x, nameY);
 
     const lineY = nameY + 12;
     drawLine(context, x, lineY, x + width, lineY, 2, TEXT);
 
-    context.font = FORM_FONT;
-    context.fillText(getValue(position, ""), x, lineY + 35);
+    context.fillText(fitSignatureLine(context, getValue(position, ""), width, false), x, lineY + 35);
     context.restore();
 }
 
