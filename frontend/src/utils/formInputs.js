@@ -115,3 +115,19 @@ export const memberDetailRules = {
     return !value.trim() ? "Email address is required." : !/\S+@\S+\.\S+/.test(value) ? "Enter a valid email address." : "";
   },
 };
+
+// Registration's password rule (the server checks the same: validators.js
+// isValidPassword). Used by Registration and the account setup page.
+export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.#_-])[A-Za-z\d@$!%*?&.#_-]{8,}$/;
+
+// { password?, confirmPassword? } messages; empty when both are fine.
+export function passwordErrors({ password, confirmPassword }) {
+  const errors = {};
+  if (!password) errors.password = "Password is required.";
+  else if (!PASSWORD_PATTERN.test(password)) {
+    errors.password = "Password must contain uppercase, lowercase, number, special character, and be at least 8 characters.";
+  }
+  if (!confirmPassword) errors.confirmPassword = "Please confirm your password.";
+  else if (password !== confirmPassword) errors.confirmPassword = "Passwords do not match.";
+  return errors;
+}

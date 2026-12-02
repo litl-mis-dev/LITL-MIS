@@ -2,12 +2,9 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from 'react-router-dom'
 import AuthHeader from '../../components/AuthHeader'
 import { registerUser, getPendingRegistration } from '../../services/auth.service'
-import { formatPersonName, memberDetailRules, NAME_TYPING, STUDENT_NUMBER_TYPING, SECTION_TYPING } from "../../utils/formInputs.js";
+import { formatPersonName, memberDetailRules, passwordErrors, NAME_TYPING, STUDENT_NUMBER_TYPING, SECTION_TYPING } from "../../utils/formInputs.js";
 import OptionalMark from "../../components/ui/OptionalMark.jsx";
 import { LIMITS } from "../../utils/fieldLimits.js";
-
-const PASSWORD_REGEX =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.#_-])[A-Za-z\d@$!%*?&.#_-]{8,}$/
 
 const STEPS = ["Personal Info", "Additional Info", "Account"];
 
@@ -374,24 +371,92 @@ function Step2({ data, setData, onNext, onBack }) {
   );
 }
 
+/* ── PASSWORD (shared with the account setup page) ── */
+// Password and Confirm Password exactly as Registration shows them: show/
+// hide, strength meter, live checklist and match line. `data` holds
+// password and confirmPassword; checks are passwordErrors (formInputs.js).
+export function PasswordFields({ data, setData, errors, setErrors }) {
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  return (
+    <>
+        <Field label="Password" required error={errors.password}>
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              className={errors.password ? inputError : inputNormal}
+              placeholder="Minimum 8 characters"
+              value={data.password}
+              maxLength={LIMITS.password}
+              onChange={(e) => {
+                setData({ ...data, password: e.target.value })
+                setErrors({ ...errors, password: "" })
+              }}
+            />
+  
+            <button
+              type="button"
+              onClick={() => setShowPassword(v => !v)}
+              className="absolute right-3 top-0 h-10 flex items-center justify-center text-gray-500"
+            >
+              <EyeIcon visible={showPassword} />
+            </button>
+          </div>
+  
+          <PasswordStrength password={data.password} />
+          {data.password && <PasswordRequirements password={data.password} />}
+        </Field>
+  
+        <Field label="Confirm Password" required error={errors.confirmPassword}>
+          <div className="relative">
+            <input
+              type={showConfirmPassword ? "text" : "password"}
+              className={errors.confirmPassword ? inputError : inputNormal}
+              placeholder="Re-enter your password"
+              value={data.confirmPassword}
+              maxLength={LIMITS.password}
+              onChange={(e) => {
+                setData({ ...data, confirmPassword: e.target.value })
+                setErrors({ ...errors, confirmPassword: "" })
+              }}
+            />
+  
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(v => !v)}
+              className="absolute right-3 top-0 h-10 flex items-center justify-center text-gray-500"
+            >
+              <EyeIcon visible={showConfirmPassword} />
+            </button>
+          </div>
+  
+          {data.password && data.confirmPassword && (
+            <p
+              className={`text-xs mt-1 ${data.password === data.confirmPassword
+                ? "text-green-600"
+                : "text-red-500"
+                }`}
+            >
+              {data.password === data.confirmPassword
+                ? "✓ Passwords match"
+                : "✗ Passwords do not match"}
+            </p>
+          )}
+        </Field>
+    </>
+  );
+}
+
 /* ── STEP 3 ── */
 function Step3({ data, setData, onBack, onSubmit, serverError }) {
   const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const validate = () => {
     const e = {};
     const emailMessage = memberDetailRules.email(data.hasCvsuEmail ? data.cvsuEmail : data.email, data.hasCvsuEmail);
     if (emailMessage) e[data.hasCvsuEmail ? "cvsuEmail" : "email"] = emailMessage;
-    if (!data.password) {
-      e.password = "Password is required.";
-    } else if (!PASSWORD_REGEX.test(data.password)) {
-      e.password =
-        "Password must contain uppercase, lowercase, number, special character, and be at least 8 characters.";
-    }
-    if (!data.confirmPassword) e.confirmPassword = "Please confirm your password.";
-    else if (data.password !== data.confirmPassword) e.confirmPassword = "Passwords do not match.";
+    Object.assign(e, passwordErrors(data));
     if (!data.consent) e.consent = "You must agree before submitting.";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -462,69 +527,7 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
         <label htmlFor="cvsuCheck"> I don't have a CvSU email </label>
       </div>
 
-      <Field label="Password" required error={errors.password}>
-        <div className="relative">
-          <input
-            type={showPassword ? "text" : "password"}
-            className={errors.password ? inputError : inputNormal}
-            placeholder="Minimum 8 characters"
-            value={data.password}
-            maxLength={LIMITS.password}
-            onChange={(e) => {
-              setData({ ...data, password: e.target.value })
-              setErrors({ ...errors, password: "" })
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={() => setShowPassword(v => !v)}
-            className="absolute right-3 top-0 h-10 flex items-center justify-center text-gray-500"
-          >
-            <EyeIcon visible={showPassword} />
-          </button>
-        </div>
-
-        <PasswordStrength password={data.password} />
-        {data.password && <PasswordRequirements password={data.password} />}
-      </Field>
-
-      <Field label="Confirm Password" required error={errors.confirmPassword}>
-        <div className="relative">
-          <input
-            type={showConfirmPassword ? "text" : "password"}
-            className={errors.confirmPassword ? inputError : inputNormal}
-            placeholder="Re-enter your password"
-            value={data.confirmPassword}
-            maxLength={LIMITS.password}
-            onChange={(e) => {
-              setData({ ...data, confirmPassword: e.target.value })
-              setErrors({ ...errors, confirmPassword: "" })
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={() => setShowConfirmPassword(v => !v)}
-            className="absolute right-3 top-0 h-10 flex items-center justify-center text-gray-500"
-          >
-            <EyeIcon visible={showConfirmPassword} />
-          </button>
-        </div>
-
-        {data.password && data.confirmPassword && (
-          <p
-            className={`text-xs mt-1 ${data.password === data.confirmPassword
-              ? "text-green-600"
-              : "text-red-500"
-              }`}
-          >
-            {data.password === data.confirmPassword
-              ? "✓ Passwords match"
-              : "✗ Passwords do not match"}
-          </p>
-        )}
-      </Field>
+      <PasswordFields data={data} setData={setData} errors={errors} setErrors={setErrors} />
 
       <div className="mb-3">
         <div className="flex items-start gap-2 text-xs text-gray-500">

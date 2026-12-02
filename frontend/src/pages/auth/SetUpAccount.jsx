@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import AuthHeader from '../../components/AuthHeader'
 import { completeAccountSetup, lookupAccountSetup } from '../../services/auth.service'
 import '../../assets/styles/auth/LoginOTP.css'
-import RequiredMark from '../../components/ui/RequiredMark.jsx'
-import { LIMITS } from '../../utils/fieldLimits.js'
+import { PasswordFields } from './Registration'
+import { passwordErrors } from '../../utils/formInputs.js'
 
 // Opened from the email sent when the President or VP adds a member who
 // hasn't registered:
@@ -22,6 +22,7 @@ export default function SetUpAccount() {
   const [account, setAccount] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState({ password: '', confirmPassword: '' })
+  const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -41,10 +42,10 @@ export default function SetUpAccount() {
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
-    if (form.password !== form.confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
+    // Registration's password checks and messages (formInputs.js).
+    const errors = passwordErrors(form)
+    setFieldErrors(errors)
+    if (Object.keys(errors).length) return
     setIsSubmitting(true)
     try {
       const data = await completeAccountSetup({ token, ...form })
@@ -55,8 +56,6 @@ export default function SetUpAccount() {
       setIsSubmitting(false)
     }
   }
-
-  const update = (field) => (e) => setForm({ ...form, [field]: e.target.value })
 
   return (
     <main className="auth-page">
@@ -88,17 +87,8 @@ export default function SetUpAccount() {
                 <span>Email</span>
                 <input type="email" value={account.email} readOnly autoComplete="username" />
               </label>
-              <label className="field">
-                <span>Password<RequiredMark /></span>
-                <input type="password" value={form.password} onChange={update('password')} required maxLength={LIMITS.password} autoComplete="new-password" />
-              </label>
-              <label className="field">
-                <span>Confirm password<RequiredMark /></span>
-                <input type="password" value={form.confirmPassword} onChange={update('confirmPassword')} required maxLength={LIMITS.password} autoComplete="new-password" />
-              </label>
-              <p className="text-xs text-gray-500">
-                At least 8 characters, with an uppercase letter, a lowercase letter, a number and a special character.
-              </p>
+              {/* The same password fields as Registration (Registration.jsx). */}
+              <PasswordFields data={form} setData={setForm} errors={fieldErrors} setErrors={setFieldErrors} />
 
               <button aria-busy={isSubmitting} type="submit" className="primary-button" disabled={isSubmitting}>
                 {isSubmitting ? 'Setting up…' : 'Set up my account'}
