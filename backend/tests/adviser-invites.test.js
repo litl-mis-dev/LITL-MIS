@@ -597,3 +597,45 @@ test('adding, resending, deleting and editing member details are President and V
     }
   }
 })
+
+test('an officer role waits until the added member has set up their account', async () => {
+  await addStudent()
+  const member = db.members.find((m) => m.userId === userByEmail('rosa.garcia@cvsu.edu.ph').id)
+  const r = await call(officer.assignOfficerRole, { ...asPresident(), body: { memberId: member.id, role: 'SECRETARY' } })
+  assert.equal(r.status, 400)
+  assert.match(r.body.message, /hasn't set up their account yet/)
+  assert.equal(userByEmail('rosa.garcia@cvsu.edu.ph').role, 'MEMBER')
+})
+
+// Add Member follows Registration: the form's rules (frontend/src/utils/
+// formInputs.js, used by both forms) and the server give the same message
+// for the same input.
+test('Add Member checks every field like Registration, with the same messages in the form and on the server', async () => {
+  const { pathToFileURL } = require('node:url')
+  const { memberDetailRules } = await import(pathToFileURL(path.join(backend, '..', 'frontend', 'src', 'utils', 'formInputs.js')).href)
+  const cases = [
+    { firstName: '' }, { firstName: 'R' }, { firstName: 'R0sa' }, { lastName: '' }, { lastName: 'G@rcia' },
+    { middleName: 'X' }, { sex: '' }, { studentNumber: '' }, { studentNumber: '2026-100' }, { studentNumber: '19991234' },
+    { yearLevel: '' }, { section: '' }, { section: '0' }, { section: '100' },
+    { email: '' }, { email: 'rosa@gmail.com' }, { email: 'rosa@cvsu.edu.ph', hasCvsuEmail: false },
+    { email: 'not-an-email', hasCvsuEmail: false }, { email: '', hasCvsuEmail: false },
+  ]
+  for (const over of cases) {
+    const input = newStudent(over)
+    const hasCvsuEmail = input.hasCvsuEmail !== false
+    const field = Object.keys(over).find((k) => k !== 'hasCvsuEmail')
+    const formMessage = field === 'email' ? memberDetailRules.email(input.email, hasCvsuEmail) : memberDetailRules[field](input[field])
+    const r = await call(officer.addMember, { ...asPresident(), body: input })
+    const serverMessage = r.status === 400 ? r.body.errors?.[field] ?? '' : ''
+    assert.equal(serverMessage, formMessage, `${JSON.stringify(over)}: form "${formMessage}" vs server "${serverMessage}"`)
+  }
+})
+
+test('Add Member requires a CvSU email unless the student has none, like Registration', async () => {
+  const personal = await addStudent({ email: 'rosa.garcia@gmail.com' })
+  assert.equal(personal.status, 400)
+  assert.equal(personal.body.errors.email, 'Must be a valid @cvsu.edu.ph email.')
+  const noCvsu = await addStudent({ email: 'rosa.garcia@gmail.com', hasCvsuEmail: false })
+  assert.equal(noCvsu.status, 201)
+  assert.equal(userByEmail('rosa.garcia@gmail.com').emailType, 'PERSONAL')
+})

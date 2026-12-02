@@ -326,3 +326,13 @@ test('Developer is excluded from the President candidate list and login shows it
   assert.equal(login.body.user.name, 'Juan Cruz1')
   assert.equal(login.body.user.member, null)
 })
+
+// ── Registering after the President or VP already added the student ─────────
+test('verifying an email after an officer added the same student points to the setup link', async () => {
+  db.users.push({ id: 500, email: 'added@cvsu.edu.ph', studentNumber: '2024-100-7', role: 'MEMBER', status: 'APPROVED', password: null })
+  const r = await verify(await addPending(7))
+  assert.equal(r.status, 400)
+  assert.match(r.body.message, /An officer added your account/)
+  assert.equal(db.pending.length, 0, 'the duplicate registration is dropped')
+  assert.equal(db.users.filter((u) => u.studentNumber === '2024-100-7').length, 1, 'no second account')
+})

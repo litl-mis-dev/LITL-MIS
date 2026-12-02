@@ -20,7 +20,7 @@ import RequiredMark from "../../../components/ui/RequiredMark.jsx";
 import OptionalMark from "../../../components/ui/OptionalMark.jsx";
 import CharCount from "../../../components/ui/CharCount.jsx";
 import { LIMITS } from "../../../utils/fieldLimits.js";
-import { titleCaseOnBlur } from "../../../utils/formInputs.js";
+import { titleCaseOnBlur, formatPersonName, memberDetailRules, NAME_TYPING, STUDENT_NUMBER_TYPING, SECTION_TYPING } from "../../../utils/formInputs.js";
 import TablePagination from "../../../components/ui/TablePagination.jsx";
 import { usePagination } from "../../../utils/usePagination.js";
 
@@ -217,7 +217,7 @@ export default function MembersList({ compact = false }) {
     }
 
     function openAddMember() {
-        setAddInfo({ firstName: "", middleName: "", lastName: "", suffix: "", sex: "", yearLevel: "", section: "", email: "", studentNumber: "" })
+        setAddInfo({ firstName: "", middleName: "", lastName: "", suffix: "", sex: "", yearLevel: "", section: "", email: "", studentNumber: "", hasCvsuEmail: true })
         setAddInfoErrors({}); setAddError(""); setMemberNotice("")
     }
 
@@ -227,6 +227,12 @@ export default function MembersList({ compact = false }) {
 
     async function handleAddMember(e) {
         e.preventDefault()
+        // Registration's checks first, with its messages; the server checks again.
+        const errors = addMemberErrors(addInfo)
+        if (Object.keys(errors).length) {
+            setAddInfoErrors(errors); setAddError("Check the highlighted fields.")
+            return
+        }
         setAddSaving(true); setAddError(""); setAddInfoErrors({})
         try {
             const data = await addMember(addInfo)
@@ -584,7 +590,7 @@ export default function MembersList({ compact = false }) {
                                     <span>Announcement</span>
                                 </button>
                             )}
-                            <label className="member-search">
+                            <label className="member-search members-list__search">
                                 <input type="search" value={searchTerm}
                                     onChange={e => setSearchTerm(e.target.value)}
                                     placeholder="Search name or student no." maxLength={LIMITS.search} />
@@ -951,8 +957,11 @@ export default function MembersList({ compact = false }) {
                                 link to set their password (valid for 7 days).
                             </p>
                             {addError && <p className="text-sm text-red-600 mb-2" role="alert">{addError}</p>}
-                            <MemberInfoFields info={addInfo} errors={addInfoErrors}
-                                onChange={(field, value) => setAddInfo(prev => ({ ...prev, [field]: value }))} />
+                            <AddMemberFields info={addInfo} errors={addInfoErrors}
+                                onChange={(field, value) => {
+                                    setAddInfo(prev => ({ ...prev, [field]: value }))
+                                    setAddInfoErrors(prev => ({ ...prev, [field]: "" }))
+                                }} />
                             <div className="member-modal__actions" style={{ marginTop: 16 }}>
                                 <button type="button" className="btn btn--outline"
                                     onClick={closeAddMember} disabled={addSaving}>Cancel</button>
@@ -1251,6 +1260,101 @@ function MemberInfoFields({ info, errors, onChange }) {
             {text("section", "Section", { maxLength: 2, inputMode: "numeric" })}
             {text("studentNumber", "Student Number", { maxLength: LIMITS.studentNumber, placeholder: "2026-100-1234" })}
             {text("email", "Email", { maxLength: LIMITS.email, type: "email" })}
+        </>
+    );
+}
+
+// Add Member: the same fields, placeholders, typing limits and checks as
+// Registration (utils/formInputs.js memberDetailRules), in this modal's style.
+const ADD_MEMBER_FIELDS = ["firstName", "lastName", "middleName", "sex", "studentNumber", "yearLevel", "section"];
+
+function addMemberErrors(info) {
+    const errors = {};
+    for (const field of ADD_MEMBER_FIELDS) {
+        const message = memberDetailRules[field](info[field]);
+        if (message) errors[field] = message;
+    }
+    const emailMessage = memberDetailRules.email(info.email, info.hasCvsuEmail);
+    if (emailMessage) errors.email = emailMessage;
+    return errors;
+}
+
+function AddMemberFields({ info, errors, onChange }) {
+    // Typing outside the allowed characters is ignored, as in Registration.
+    const typed = (field, pattern, format = (v) => v) => (e) => {
+        if (pattern.test(e.target.value)) onChange(field, format(e.target.value));
+    };
+    const name = (field, label, placeholder, required = true) => (
+        <label className="dash-form__field">
+            <span>{label}{required ? <RequiredMark /> : <OptionalMark />}</span>
+            <input type="text" value={info[field]} maxLength={LIMITS.name} placeholder={placeholder}
+                onChange={typed(field, NAME_TYPING, formatPersonName)} aria-invalid={Boolean(errors[field])} />
+            <CharCount value={info[field]} max={LIMITS.name} />
+            {errors[field] && <span className="event-form__error">{errors[field]}</span>}
+        </label>
+    );
+    return (
+        <>
+            {name("firstName", "First Name", "First name")}
+            {name("lastName", "Last Name", "Last name")}
+            {name("middleName", "Middle Name", "Middle name", false)}
+            <label className="dash-form__field">
+                <span>Suffix<OptionalMark /></span>
+                <select value={info.suffix} onChange={e => onChange("suffix", e.target.value)}>
+                    <option value="">None</option>
+                    {SUFFIX_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+            </label>
+            <fieldset className="dash-form__field member-sex-field">
+                <legend>Sex<RequiredMark /></legend>
+                <div className="member-sex-field__options">
+                    {[["MALE", "Male"], ["FEMALE", "Female"]].map(([value, label]) => (
+                        <label key={value}>
+                            <input type="radio" name="add-member-sex" value={value} checked={info.sex === value}
+                                onChange={() => onChange("sex", value)} />
+                            {label}
+                        </label>
+                    ))}
+                </div>
+                {errors.sex && <span className="event-form__error">{errors.sex}</span>}
+            </fieldset>
+            <label className="dash-form__field">
+                <span>Student Number<RequiredMark /></span>
+                <input type="text" value={info.studentNumber} maxLength={LIMITS.studentNumber} placeholder="e.g. 2026-100-1234"
+                    onChange={typed("studentNumber", STUDENT_NUMBER_TYPING)} aria-invalid={Boolean(errors.studentNumber)} />
+                {errors.studentNumber && <span className="event-form__error">{errors.studentNumber}</span>}
+            </label>
+            <label className="dash-form__field">
+                <span>Year Level<RequiredMark /></span>
+                <select value={info.yearLevel} onChange={e => onChange("yearLevel", e.target.value)} aria-invalid={Boolean(errors.yearLevel)}>
+                    <option value="">Select</option>
+                    {YEAR_LEVEL_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+                {errors.yearLevel && <span className="event-form__error">{errors.yearLevel}</span>}
+            </label>
+            <label className="dash-form__field">
+                <span>Section<RequiredMark /></span>
+                <input type="text" inputMode="numeric" value={info.section} maxLength={2} placeholder="e.g. 1"
+                    onChange={typed("section", SECTION_TYPING)} aria-invalid={Boolean(errors.section)} />
+                {errors.section && <span className="event-form__error">{errors.section}</span>}
+            </label>
+            {/* Email and its "no CvSU email" switch span both columns, the
+                switch right under the field as in Registration. */}
+            <label className="dash-form__field event-form__wide">
+                <span>{info.hasCvsuEmail ? "CvSU Email" : "Personal Email"}<RequiredMark /></span>
+                <input type="email" value={info.email} maxLength={LIMITS.email}
+                    placeholder={info.hasCvsuEmail ? "litl.trece@cvsu.edu.ph" : "litl@gmail.com"}
+                    onChange={e => onChange("email", e.target.value)} aria-invalid={Boolean(errors.email)} />
+                <small className="text-xs text-gray-500">
+                    {info.hasCvsuEmail ? "Use the student's official CvSU email." : "Use the student's personal email if they don't have a CvSU email."}
+                </small>
+                {errors.email && <span className="event-form__error">{errors.email}</span>}
+            </label>
+            <label className="feature-checklist__item event-form__wide">
+                <input type="checkbox" checked={!info.hasCvsuEmail}
+                    onChange={e => { onChange("hasCvsuEmail", !e.target.checked); onChange("email", ""); }} />
+                <span>The student doesn't have a CvSU email</span>
+            </label>
         </>
     );
 }

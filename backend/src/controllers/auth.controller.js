@@ -557,6 +557,8 @@ const verifyEmailOtp = async (req, res) => {
     if (hasBlockingUser || rejectedIds.length > 1) {
       await prisma.pendingRegistration.delete({ where: { id: pending.id } }).catch(() => {})
       clearPendingRegCookie(res)
+      // The President or VP added this student meanwhile: point them to the setup link.
+      if (conflicts.some((u) => u.password === null)) return res.status(400).json({ message: SETUP_NEEDED_MESSAGE })
       return res.status(400).json({ message: 'This email or student number was just registered. Please register again.' })
     }
 

@@ -8,6 +8,7 @@ Disallow: /developer
 Disallow: /otp
 Disallow: /reset-password
 Disallow: /adviser-invite
+Disallow: /set-up-account
 Disallow: /verify/
 
 Sitemap: https://litltrece.me/sitemap.xml
