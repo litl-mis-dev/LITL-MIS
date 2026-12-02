@@ -590,7 +590,7 @@ export default function MembersList({ compact = false }) {
                                     <span>Announcement</span>
                                 </button>
                             )}
-                            <label className="member-search">
+                            <label className="member-search members-list__search">
                                 <input type="search" value={searchTerm}
                                     onChange={e => setSearchTerm(e.target.value)}
                                     placeholder="Search name or student no." maxLength={LIMITS.search} />

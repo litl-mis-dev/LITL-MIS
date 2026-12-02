@@ -1090,6 +1090,19 @@ button {
   text-align: center;
 }
 
+/* Members List: the search box keeps its normal width (up to 320px) when the
+   actions wrap and it starts a new row, instead of stretching across it.
+   Phones (640px and below) still give it the full width. */
+.member-list-actions .members-list__search {
+  max-width: 320px;
+}
+
+@media (max-width: 640px) {
+  .member-list-actions .members-list__search {
+    max-width: none;
+  }
+}
+
 /* Search, Download PDF and Advanced Filter share one row; the search box
    gives up width first. Phones (640px and below) stack them as before. */
 .activity-logs__search {
