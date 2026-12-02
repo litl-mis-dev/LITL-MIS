@@ -238,14 +238,17 @@ export function drawDocumentMetaFields(context, { leftLabel, leftValue, rightLab
     drawText(context, leftValueText, leftValueX, y, { font: FORM_FONT, color: TEXT });
     drawLine(context, leftValueX - 8, y + 5, leftLineEnd, y + 5, 2, TEXT);
 
-    // Right field (styled like "Issue No.:"), right-aligned to the content edge
-    const rightValueText = getValue(rightValue, "");
-    const rightLineWidth = Math.max(measure(rightValueText, false) + 16, 120);
-    const rightValueX    = contentRight - rightLineWidth + 8;
-    const rightLabelX    = rightValueX - labelGap - measure(rightLabel, true);
-    drawText(context, rightLabel, rightLabelX, y, { font: FORM_FONT, color: TEXT, bold: true });
-    drawText(context, rightValueText, rightValueX, y, { font: FORM_FONT, color: TEXT });
-    drawLine(context, rightValueX - 8, y + 5, contentRight, y + 5, 2, TEXT);
+    // Right field (styled like "Issue No.:"), right-aligned to the content edge.
+    // Left out when there is none, so a row can hold a single field.
+    if (rightLabel) {
+        const rightValueText = getValue(rightValue, "");
+        const rightLineWidth = Math.max(measure(rightValueText, false) + 16, 120);
+        const rightValueX    = contentRight - rightLineWidth + 8;
+        const rightLabelX    = rightValueX - labelGap - measure(rightLabel, true);
+        drawText(context, rightLabel, rightLabelX, y, { font: FORM_FONT, color: TEXT, bold: true });
+        drawText(context, rightValueText, rightValueX, y, { font: FORM_FONT, color: TEXT });
+        drawLine(context, rightValueX - 8, y + 5, contentRight, y + 5, 2, TEXT);
+    }
 
     context.restore();
 }

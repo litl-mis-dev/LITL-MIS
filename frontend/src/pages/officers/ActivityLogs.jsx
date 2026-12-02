@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DashboardHeader from "../../components/officers/DashboardHeader.jsx";
-import { listAuditLogs } from "../../services/auditLog.service.js";
+import { exportAuditLogs, listAuditLogs } from "../../services/auditLog.service.js";
+import { downloadActivityLogsPdf } from "../../utils/downloadAttendancePdf.js";
+import { DownloadIcon } from "../../components/icons/ActionIcons.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
 import { TABLE_PAGE_SIZE } from "../../utils/usePagination.js";
 import { LIMITS } from "../../utils/fieldLimits.js";
 
-const MODULES = ['Authentication', 'Registration', 'Members', 'Financial']
+// Shown until the server sends the full list (availableModules).
+const DEFAULT_MODULES = ['Authentication', 'Registration', 'Members', 'Financial']
 
 // Text search reads every entry in range, and the log is never trimmed (the
 // hash chain needs it), so a search with no dates looks at the last 90 days.
@@ -28,6 +31,9 @@ export default function ActivityLogs() {
     const [error,   setError]   = useState('');
     // Paged by the server, 10 per page like every table (utils/usePagination.js).
     const [pagination, setPagination] = useState({ page: 1, limit: TABLE_PAGE_SIZE, total: 0, totalPages: 1 });
+    const [modules, setModules] = useState(DEFAULT_MODULES);
+    const [isDownloading, setIsDownloading] = useState(false);
+    const [downloadError, setDownloadError] = useState('');
 
     // ── Filter & search state ─────────────────────────────────────────────────
     const [searchTerm,     setSearchTerm]     = useState("");
@@ -56,26 +62,46 @@ export default function ActivityLogs() {
     // Searching without dates: the last 90 days (shown under the title).
     const usesDefaultSearchRange = Boolean(debouncedSearch.trim()) && !filters.dateFrom && !filters.dateTo;
 
+    // The filters as the server takes them; the PDF download uses the same.
+    const filterParams = useCallback(() => ({
+        q:        debouncedSearch,
+        module:   filters.modules.join(','),
+        dateFrom: usesDefaultSearchRange ? defaultSearchFrom() : filters.dateFrom,
+        dateTo:   filters.dateTo,
+    }), [debouncedSearch, filters, usesDefaultSearchRange]);
+
     const fetchLogs = useCallback(async (overridePage = 1) => {
         setLoading(true);
         setError('');
         try {
             const data = await listAuditLogs({
-                q:        debouncedSearch,
-                module:   filters.modules.join(','),
-                dateFrom: usesDefaultSearchRange ? defaultSearchFrom() : filters.dateFrom,
-                dateTo:   filters.dateTo,
+                ...filterParams(),
                 page:     overridePage,
                 limit:    pagination.limit,
             });
             setLogs(data.logs ?? []);
             setPagination(data.pagination ?? { page: 1, limit: TABLE_PAGE_SIZE, total: 0, totalPages: 1 });
+            if (data.availableModules?.length) setModules(data.availableModules);
         } catch {
             setError('Failed to load activity logs. Please refresh.');
         } finally {
             setLoading(false);
         }
-    }, [debouncedSearch, filters, pagination.limit, usesDefaultSearchRange]);
+    }, [filterParams, pagination.limit]);
+
+    // Printable PDF of every entry matching the current search and filters
+    // (all pages, not just this one). The server logs each download.
+    async function handleDownloadPdf() {
+        setIsDownloading(true);
+        setDownloadError('');
+        try {
+            await downloadActivityLogsPdf(await exportAuditLogs(filterParams()));
+        } catch (err) {
+            setDownloadError(err.response?.data?.message || 'Failed to generate the PDF. Please try again.');
+        } finally {
+            setIsDownloading(false);
+        }
+    }
 
     // Re-fetch whenever search or filters change (reset to page 1)
     useEffect(() => { fetchLogs(1); }, [fetchLogs]);
@@ -113,6 +139,7 @@ export default function ActivityLogs() {
                 <div className="card__header">
                     <div>
                         <h2 className="card__title">All System Activities</h2>
+                        {downloadError && <p className="card__sub" role="alert" style={{ color: "#b91c1c" }}>{downloadError}</p>}
                         <p className="card__sub">
                             {loading
                                 ? "Loading…"
@@ -136,6 +163,17 @@ export default function ActivityLogs() {
                                 aria-label="Search activity logs"
                             />
                         </label>
+                        <button
+                            type="button"
+                            className="btn btn--outline"
+                            onClick={handleDownloadPdf}
+                            disabled={loading || isDownloading || pagination.total === 0}
+                            aria-busy={isDownloading}
+                            title="Download every entry matching the current search and filters as a printable PDF"
+                        >
+                            <DownloadIcon />
+                            <span>{isDownloading ? "Generating PDF…" : "Download PDF"}</span>
+                        </button>
                         <div className="advanced-filter-actions">
                             <button
                                 type="button"
@@ -262,7 +300,7 @@ export default function ActivityLogs() {
                         <div className="filter-modal__body">
                             <FilterChecklist
                                 title="Module"
-                                options={MODULES}
+                                options={modules}
                                 selectedValues={filters.modules}
                                 onToggle={value => handleFilterToggle("modules", value)}
                             />

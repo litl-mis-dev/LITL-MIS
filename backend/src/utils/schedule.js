@@ -71,7 +71,7 @@ function hourInOrgTimezone(now = new Date()) {
 }
 
 module.exports = {
-  CLASS_HOURS_START, CLASS_HOURS_END,
+  ORG_TIMEZONE, CLASS_HOURS_START, CLASS_HOURS_END,
   todayInOrgTimezone, timeInOrgTimezone, nextDateString, hourInOrgTimezone, isValidDateString, isWithinClassHours,
   scheduleYears, validateScheduleDate, validateScheduleTime,
 }
