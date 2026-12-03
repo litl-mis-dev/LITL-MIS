@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import AuthHeader from '../../components/AuthHeader'
 import { completeAccountSetup, lookupAccountSetup } from '../../services/auth.service'
 import '../../assets/styles/auth/LoginOTP.css'
-import { PasswordFields } from './Registration'
+import { ConsentField, PasswordFields } from './Registration'
 import { passwordErrors } from '../../utils/formInputs.js'
 
 // Opened from the email sent when the President or VP adds a member who
@@ -21,7 +21,7 @@ export default function SetUpAccount() {
   const [token] = useState(readTokenFromHash)
   const [account, setAccount] = useState(null)
   const [loadError, setLoadError] = useState('')
-  const [form, setForm] = useState({ password: '', confirmPassword: '' })
+  const [form, setForm] = useState({ password: '', confirmPassword: '', consent: false })
   const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -44,6 +44,9 @@ export default function SetUpAccount() {
     setError('')
     // Registration's password checks and messages (formInputs.js).
     const errors = passwordErrors(form)
+    // Registration's consent check (Terms and Privacy Notice): officer-added
+    // members agree here.
+    if (!form.consent) errors.consent = 'You must agree before submitting.'
     setFieldErrors(errors)
     if (Object.keys(errors).length) return
     setIsSubmitting(true)
@@ -89,6 +92,13 @@ export default function SetUpAccount() {
               </label>
               {/* The same password fields as Registration (Registration.jsx). */}
               <PasswordFields data={form} setData={setForm} errors={fieldErrors} setErrors={setFieldErrors} />
+              <ConsentField
+                checked={form.consent}
+                onChange={(consent) => { setForm({ ...form, consent }); setFieldErrors({ ...fieldErrors, consent: '' }) }}
+                error={fieldErrors.consent}
+              >
+                I have read and agree to the
+              </ConsentField>
 
               <button aria-busy={isSubmitting} type="submit" className="primary-button" disabled={isSubmitting}>
                 {isSubmitting ? 'Setting up…' : 'Set up my account'}
