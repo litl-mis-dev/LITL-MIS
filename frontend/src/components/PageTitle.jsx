@@ -17,6 +17,7 @@ const PUBLIC_TITLES = {
     "/adviser-invite": "Accept invitation",
     "/set-up-account": "Set up your account",
     "/privacy": "Privacy Notice",
+    "/terms": "Terms and Conditions",
 };
 
 const MEMBER_TITLES = {

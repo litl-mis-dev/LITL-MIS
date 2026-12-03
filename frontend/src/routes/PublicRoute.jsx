@@ -11,9 +11,9 @@ export default function PublicRoute({ children }) {
     return <LogoLoader label="Loading" fullScreen />
   }
 
-  // Certificate verification and the Privacy Notice are for everyone, so
-  // signed-in users can open them too instead of being sent home.
-  const openToAll = location.pathname.startsWith('/verify') || location.pathname === '/privacy'
+  // Certificate verification, the Privacy Notice and the Terms are for
+  // everyone, so signed-in users can open them too instead of being sent home.
+  const openToAll = location.pathname.startsWith('/verify') || ['/privacy', '/terms'].includes(location.pathname)
   if (user && !openToAll) {
     const home = ROLE_HOME[user.role] ?? '/'
     return <Navigate to={home} replace />

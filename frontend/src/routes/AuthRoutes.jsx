@@ -8,7 +8,7 @@ import ForgotPassword from "../pages/ForgotPassword";
 import ResetPassword from "../pages/ResetPassword";
 import AcceptAdviserInvite from "../pages/auth/AcceptAdviserInvite";
 import SetUpAccount from "../pages/auth/SetUpAccount";
-import PrivacyNotice from "../pages/PrivacyNotice";
+import { PrivacyNotice, TermsAndConditions } from "../pages/LegalPages";
 
 // Loaded only when opened: it carries the camera QR scanner library, which
 // otherwise every visitor downloaded with the first page.
@@ -63,5 +63,11 @@ export const authRoutes = [
         // open to signed-in users too (PublicRoute).
         path: "/privacy",
         element: <PrivacyNotice />,
+    },
+    {
+        // Linked from the landing footer and the Privacy Notice; open to
+        // signed-in users too (PublicRoute).
+        path: "/terms",
+        element: <TermsAndConditions />,
     },
 ];

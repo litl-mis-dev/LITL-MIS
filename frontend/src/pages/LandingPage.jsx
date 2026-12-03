@@ -400,6 +400,7 @@ export default function LandingPage() {
           <p>&copy; {new Date().getFullYear()} League of Information Technology Leaders. All rights reserved.</p>
           <div className="landing-footer-links">
             <Link to="/privacy">Privacy Notice</Link>
+            <Link to="/terms">Terms and Conditions</Link>
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
               Back to top
             </button>

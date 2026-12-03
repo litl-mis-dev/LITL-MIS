@@ -826,9 +826,9 @@ const completeAccountSetup = async (req, res) => {
   try {
     const { token, password, confirmPassword, consent } = req.body ?? {}
     // Members added by an officer never saw Registration's consent checkbox,
-    // so they agree to the Privacy Notice here instead.
+    // so they agree to the Terms and Conditions and Privacy Notice here instead.
     if (consent !== true) {
-      return res.status(400).json({ message: 'You must agree to the Privacy Notice before setting up your account.' })
+      return res.status(400).json({ message: 'You must agree to the Terms and Conditions and Privacy Notice before setting up your account.' })
     }
     if (typeof password !== 'string' || !isValidPassword(password)) {
       return res.status(400).json({ message: 'Password must be at least 8 characters and contain an uppercase letter, lowercase letter, number, and special character' })

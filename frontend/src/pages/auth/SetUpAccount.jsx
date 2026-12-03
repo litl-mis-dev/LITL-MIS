@@ -44,7 +44,8 @@ export default function SetUpAccount() {
     setError('')
     // Registration's password checks and messages (formInputs.js).
     const errors = passwordErrors(form)
-    // Registration's consent check: officer-added members agree here.
+    // Registration's consent check (Terms and Privacy Notice): officer-added
+    // members agree here.
     if (!form.consent) errors.consent = 'You must agree before submitting.'
     setFieldErrors(errors)
     if (Object.keys(errors).length) return

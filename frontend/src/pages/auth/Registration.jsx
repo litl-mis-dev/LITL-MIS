@@ -449,8 +449,8 @@ export function PasswordFields({ data, setData, errors, setErrors }) {
 }
 
 /* ── CONSENT (shared with the account setup page) ── */
-// The required "agree to the Privacy Notice" checkbox. The notice opens in a
-// new tab so the form being filled in isn't lost.
+// The required "agree to the Terms and Conditions and Privacy Notice"
+// checkbox. Both open in a new tab so the form being filled in isn't lost.
 export function ConsentField({ checked, onChange, error, children }) {
   return (
     <div className="mb-3">
@@ -463,7 +463,10 @@ export function ConsentField({ checked, onChange, error, children }) {
           onChange={(e) => onChange(e.target.checked)}
         />
         <label htmlFor="consent" className="cursor-pointer">
-          {children} <Link to="/privacy" target="_blank" rel="noopener" className="text-blue-600 font-semibold hover:underline">Privacy Notice</Link>.
+          {children}{" "}
+          <Link to="/terms" target="_blank" rel="noopener" className="text-blue-600 font-semibold hover:underline">Terms and Conditions</Link>
+          {" "}and{" "}
+          <Link to="/privacy" target="_blank" rel="noopener" className="text-blue-600 font-semibold hover:underline">Privacy Notice</Link>.
         </label>
       </div>
       {error && <p className="text-xs text-red-500 mt-1 ml-5">{error}</p>}

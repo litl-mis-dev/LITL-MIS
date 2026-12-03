@@ -503,7 +503,7 @@ test('the setup link sets the password once; lookup shows the details; bad or ex
   for (const consent of [undefined, false, 'true']) {
     const refused = await call(auth.completeAccountSetup, { body: { token, password: 'Strong#Pass1', confirmPassword: 'Strong#Pass1', consent } })
     assert.equal(refused.status, 400, `consent ${consent} is refused`)
-    assert.match(refused.body.message, /Privacy Notice/)
+    assert.match(refused.body.message, /Terms and Conditions and Privacy Notice/)
   }
   assert.equal(userByEmail('rosa.garcia@cvsu.edu.ph').password, null, 'no password is set without consent')
 
