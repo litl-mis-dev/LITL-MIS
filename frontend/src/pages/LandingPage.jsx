@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { submitContactForm } from "../services/contact.service.js";
 import { getPublicOfficers } from "../services/officer.service.js";
 import logo from "../assets/images/LogoAndText.png";
@@ -398,9 +398,12 @@ export default function LandingPage() {
       <footer className="landing-footer">
         <div className="landing-shell landing-footer-inner">
           <p>&copy; {new Date().getFullYear()} League of Information Technology Leaders. All rights reserved.</p>
-          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-            Back to top
-          </button>
+          <div className="landing-footer-links">
+            <Link to="/privacy">Privacy Notice</Link>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+              Back to top
+            </button>
+          </div>
         </div>
       </footer>
     </div>

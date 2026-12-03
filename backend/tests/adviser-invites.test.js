@@ -498,17 +498,23 @@ test('the setup link sets the password once; lookup shows the details; bad or ex
   assert.equal(lookup.body.account.studentNumber, '2026-100-1234')
 
   assert.equal((await call(auth.lookupAccountSetup, { body: { token: 'x'.repeat(43) } })).status, 410)
-  assert.equal((await call(auth.completeAccountSetup, { body: { token, password: 'weak', confirmPassword: 'weak' } })).status, 400)
-  assert.equal((await call(auth.completeAccountSetup, { body: { token, password: 'Strong#Pass1', confirmPassword: 'Strong#Pass2' } })).status, 400)
+  assert.equal((await call(auth.completeAccountSetup, { body: { token, password: 'weak', confirmPassword: 'weak', consent: true } })).status, 400)
+  assert.equal((await call(auth.completeAccountSetup, { body: { token, password: 'Strong#Pass1', confirmPassword: 'Strong#Pass2', consent: true } })).status, 400)
+  for (const consent of [undefined, false, 'true']) {
+    const refused = await call(auth.completeAccountSetup, { body: { token, password: 'Strong#Pass1', confirmPassword: 'Strong#Pass1', consent } })
+    assert.equal(refused.status, 400, `consent ${consent} is refused`)
+    assert.match(refused.body.message, /Privacy Notice/)
+  }
+  assert.equal(userByEmail('rosa.garcia@cvsu.edu.ph').password, null, 'no password is set without consent')
 
-  const done = await call(auth.completeAccountSetup, { body: { token, password: 'Strong#Pass1', confirmPassword: 'Strong#Pass1' } })
+  const done = await call(auth.completeAccountSetup, { body: { token, password: 'Strong#Pass1', confirmPassword: 'Strong#Pass1', consent: true } })
   assert.equal(done.status, 200)
   const user = userByEmail('rosa.garcia@cvsu.edu.ph')
   assert.ok(await bcrypt.compare('Strong#Pass1', user.password))
   assert.ok(user.claimedAt instanceof Date)
   assert.equal(user.claimTokenHash, null)
   assert.equal(audit.at(-1).action, 'MEMBER_ACCOUNT_CLAIMED')
-  assert.equal((await call(auth.completeAccountSetup, { body: { token, password: 'Other#Pass1', confirmPassword: 'Other#Pass1' } })).status, 410, 'the link works once')
+  assert.equal((await call(auth.completeAccountSetup, { body: { token, password: 'Other#Pass1', confirmPassword: 'Other#Pass1', consent: true } })).status, 410, 'the link works once')
   assert.equal((await call(auth.login, { body: { identifier: '2026-100-1234', password: 'Strong#Pass1' } })).status, 200)
 
   const second = await addStudent({ email: 'late@cvsu.edu.ph', studentNumber: '2026-100-7777' })

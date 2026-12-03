@@ -448,6 +448,29 @@ export function PasswordFields({ data, setData, errors, setErrors }) {
   );
 }
 
+/* ── CONSENT (shared with the account setup page) ── */
+// The required "agree to the Privacy Notice" checkbox. The notice opens in a
+// new tab so the form being filled in isn't lost.
+export function ConsentField({ checked, onChange, error, children }) {
+  return (
+    <div className="mb-3">
+      <div className="flex items-start gap-2 text-xs text-gray-500">
+        <input
+          type="checkbox"
+          id="consent"
+          className="mt-0.5 accent-blue-600"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <label htmlFor="consent" className="cursor-pointer">
+          {children} <Link to="/privacy" target="_blank" rel="noopener" className="text-blue-600 font-semibold hover:underline">Privacy Notice</Link>.
+        </label>
+      </div>
+      {error && <p className="text-xs text-red-500 mt-1 ml-5">{error}</p>}
+    </div>
+  );
+}
+
 /* ── STEP 3 ── */
 function Step3({ data, setData, onBack, onSubmit, serverError }) {
   const [errors, setErrors] = useState({});
@@ -529,21 +552,13 @@ function Step3({ data, setData, onBack, onSubmit, serverError }) {
 
       <PasswordFields data={data} setData={setData} errors={errors} setErrors={setErrors} />
 
-      <div className="mb-3">
-        <div className="flex items-start gap-2 text-xs text-gray-500">
-          <input
-            type="checkbox"
-            id="consent"
-            className="mt-0.5 accent-blue-600"
-            checked={data.consent}
-            onChange={(e) => { setData({ ...data, consent: e.target.checked }); setErrors({ ...errors, consent: "" }); }}
-          />
-          <label htmlFor="consent" className="cursor-pointer">
-            I confirm that all information is accurate and consent to data collection for LITL.
-          </label>
-        </div>
-        {errors.consent && <p className="text-xs text-red-500 mt-1 ml-5">{errors.consent}</p>}
-      </div>
+      <ConsentField
+        checked={data.consent}
+        onChange={(consent) => { setData({ ...data, consent }); setErrors({ ...errors, consent: "" }); }}
+        error={errors.consent}
+      >
+        I confirm that all information is accurate and agree to the
+      </ConsentField>
 
       <div className="flex gap-2 mt-2">
         <button onClick={onBack} className="h-11 px-5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition flex items-center gap-1">

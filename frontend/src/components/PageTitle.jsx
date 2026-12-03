@@ -3,6 +3,8 @@ import { useLocation } from "react-router-dom";
 import { pageDetails } from "../data/officers/dashboardData";
 
 const APP_NAME = "LITL MIS";
+// The home page's title, the same as index.html's <title>.
+const HOME_TITLE = `${APP_NAME} · League of Information Technology Leaders`;
 
 // Same names as each page's own heading.
 const PUBLIC_TITLES = {
@@ -13,6 +15,8 @@ const PUBLIC_TITLES = {
     "/reset-password": "Set new password",
     "/verify": "Verify a certificate",
     "/adviser-invite": "Accept invitation",
+    "/set-up-account": "Set up your account",
+    "/privacy": "Privacy Notice",
 };
 
 const MEMBER_TITLES = {
@@ -42,7 +46,8 @@ export default function PageTitle() {
     const { pathname } = useLocation();
     useEffect(() => {
         const title = titleFor(pathname);
-        document.title = title ? `${title} · ${APP_NAME}` : APP_NAME;
+        if (pathname === "/") document.title = HOME_TITLE;
+        else document.title = title ? `${title} · ${APP_NAME}` : APP_NAME;
     }, [pathname]);
     return null;
 }

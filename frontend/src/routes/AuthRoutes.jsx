@@ -8,6 +8,7 @@ import ForgotPassword from "../pages/ForgotPassword";
 import ResetPassword from "../pages/ResetPassword";
 import AcceptAdviserInvite from "../pages/auth/AcceptAdviserInvite";
 import SetUpAccount from "../pages/auth/SetUpAccount";
+import PrivacyNotice from "../pages/PrivacyNotice";
 
 // Loaded only when opened: it carries the camera QR scanner library, which
 // otherwise every visitor downloaded with the first page.
@@ -56,5 +57,11 @@ export const authRoutes = [
         // who hasn't registered (token in the #fragment).
         path: "/set-up-account",
         element: <SetUpAccount />,
+    },
+    {
+        // Linked from Registration, account setup and the landing footer;
+        // open to signed-in users too (PublicRoute).
+        path: "/privacy",
+        element: <PrivacyNotice />,
     },
 ];
