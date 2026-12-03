@@ -106,6 +106,52 @@ after changing it in **Databases → Management**, update `DATABASE_URL` in the
 Node.js environment variables and redeploy. Until then
 `/api/health/ready` returns `unavailable`.
 
+## If student data leaks (data breach)
+
+A data breach is any time members' personal data is seen, copied, changed or
+lost by someone who shouldn't have it. For example: someone signs in to an
+officer's account, a database export ends up somewhere public, an officer
+shares member details outside LITL, or the server is broken into. Student
+records count as sensitive personal information under the Data Privacy Act,
+so treat any leak of member data seriously. Work through these steps in order
+and **write down what you do and when** as you go.
+
+1. **Stop the leak.**
+   - An officer's account was misused: the President or VP removes the
+     officer role in Manage Roles, and the officer changes their password
+     (a new password signs that account out everywhere).
+   - Many accounts, or unsure which: rotate `JWT_SECRET` in hPanel and
+     redeploy. This signs **everyone** out.
+   - A secret leaked: change it where it lives and update the Node.js
+     environment variables. For the database password see "Changing the
+     database password"; R2 keys are made in the Cloudflare dashboard (delete
+     the old key once the new one works); a new `QR_SIGNING_SECRET` replaces
+     every member's QR code.
+   - A file was shared publicly: take it down or ask whoever has it to delete
+     it.
+2. **Find out what happened.** Check the **Activity Logs** in the officers'
+   site (who did what, and when; download the PDF to keep a copy) and the
+   API's logs in hPanel. Keep the evidence: don't delete logs or accounts yet.
+3. **Write it down.** What data leaked, how many students, how it happened,
+   when it started, when it was found, and what was done to stop it.
+4. **Tell the adviser and the CvSU Data Protection Officer the same day.**
+   They decide with you whether it must be reported.
+5. **Report within 72 hours if students could be seriously harmed.** Under the
+   National Privacy Commission's rules, a breach of sensitive personal
+   information (or information that could be used for identity fraud) that is
+   likely to cause real harm must be reported to the NPC **and** to the
+   affected students within 72 hours of finding out. The NPC's website
+   (privacy.gov.ph) explains how to file the report. Tell students in plain
+   words: what happened, what data, what LITL has done, what they should do
+   (for example, change their password), and who to contact
+   (`litl.mis.dev@gmail.com`).
+6. **Stop it happening again.** Fix the cause, then check that
+   `/api/health/ready` is `ready` and that sign-in works. Keep the written
+   record, even if the breach didn't need to be reported.
+
+This is a practical checklist, not legal advice. If unsure, ask the CvSU Data
+Protection Officer.
+
 ## Environment variables
 
 The API (`backend/.env` locally, the Node.js environment variables on
