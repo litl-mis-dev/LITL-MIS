@@ -44,7 +44,7 @@ async function approvePendingUser(userId, { actorId = null, via = 'MANUAL', wait
   await notifyRegistrationApproved(userId, memberName)
   // Best-effort: a failed email must never block the approval itself.
   if (user?.email) {
-    const sending = sendRegistrationStatusEmail(user.email, memberName, true)
+    const sending = sendRegistrationStatusEmail(user.email, user.member?.firstName, true)
       .catch((err) => logError('Approval email failed', err))
     if (waitForEmail) await sending
   }
@@ -71,7 +71,7 @@ async function rejectPendingUser(userId, { actorId, waitForEmail = true } = {}) 
   await writeAuditLog({ actorId, targetUserId: userId, action: AUDIT_ACTIONS.USER_REJECTED, details: { memberName } })
   await notifyRegistrationRejected(userId, memberName)
   if (user?.email) {
-    const sending = sendRegistrationStatusEmail(user.email, memberName, false)
+    const sending = sendRegistrationStatusEmail(user.email, user.member?.firstName, false)
       .catch((err) => logError('Rejection email failed', err))
     if (waitForEmail) await sending
   }

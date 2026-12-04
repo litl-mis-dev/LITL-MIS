@@ -442,7 +442,7 @@ const updateMemberInfo = async (req, res) => {
       sendMemberSetupLink(member.userId).catch((err) => logError('Setup link after email change failed', err))
     } else if (next.email !== before.email) {
       for (const [to, isOldAddress] of [[before.email, true], [next.email, false]]) {
-        sendEmailChangedByOfficerEmail(to, { memberName, newEmail: next.email, isOldAddress })
+        sendEmailChangedByOfficerEmail(to, { firstName: next.firstName, newEmail: next.email, isOldAddress })
           .catch((err) => logError('Email-changed notice failed', err))
       }
     }
