@@ -1,10 +1,12 @@
 const prisma = require('../lib/prisma')
 const { logError } = require('./logger')
-const { stampLedgerHash, FINANCIAL_LEDGER_ACTIONS, GENESIS, buildPayload, computeHash } = require('./ledger')
+const { FINANCIAL_LEDGER_ACTIONS, GENESIS, buildPayload, computeHash } = require('./ledger')
 const { emitToHashChain } = require('../realtime/socket')
 
 const LEDGER_LOCK_NAME = 'litl_mis_ledger_chain'
 const LEDGER_LOCK_TIMEOUT_SECONDS = 10
+const LEDGER_WRITE_ATTEMPTS = 3
+const LEDGER_RETRY_DELAY_MS = 250
 
 const writeLedgerAuditLog = async (data) => {
   const log = await prisma.$transaction(async (tx) => {
@@ -55,21 +57,23 @@ const writeAuditLog = async ({
       : null
   }
 
+  // A financial entry is only ever linked under the ledger lock (linking it
+  // without the lock could fork the chain), so a busy lock is retried. If
+  // every try fails the entry is saved unlinked, and verification reports its
+  // record as having no ledger entry.
   if (FINANCIAL_LEDGER_ACTIONS.has(action)) {
-    try {
-      return await writeLedgerAuditLog(data)
-    } catch (err) {
-      logError('Atomic ledger write failed, falling back', err)
+    for (let attempt = 1; attempt <= LEDGER_WRITE_ATTEMPTS; attempt++) {
+      try {
+        return await writeLedgerAuditLog(data)
+      } catch (err) {
+        logError(`Ledger write failed (attempt ${attempt} of ${LEDGER_WRITE_ATTEMPTS})`, err)
+        if (attempt < LEDGER_WRITE_ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, LEDGER_RETRY_DELAY_MS * attempt))
+      }
     }
   }
 
   try {
-    const log = await prisma.auditLog.create({ data })
-
-    // Fire-and-forget — hash stamping must never block the caller
-    stampLedgerHash(log.id, action, log)
-
-    return log
+    return await prisma.auditLog.create({ data })
   } catch (err) {
     logError('Write audit log failed', err)
   }

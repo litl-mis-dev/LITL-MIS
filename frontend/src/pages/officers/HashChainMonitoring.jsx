@@ -69,6 +69,13 @@ export default function HashChainMonitoring() {
     const newestLinks = useMemo(() => (result ? [...result.links].reverse() : []), [result]);
     const linkPager = usePagination(newestLinks, { resetKey: result });
     const tamperedPager = usePagination(result?.tamperedLinks ?? [], { resetKey: result });
+    const unlinkedPager = usePagination(result?.unlinkedRecords ?? [], { resetKey: result });
+
+    // Broken links, records with no ledger entry, and a chain that no longer
+    // matches the copy kept outside the database all count as issues.
+    const issueCount = result
+        ? result.tamperedLinks.length + (result.unlinkedRecords?.length ?? 0) + (result.anchor?.status === "MISMATCH" ? 1 : 0)
+        : 0;
 
     const alertVariant =
         !hasVerified || isVerifying ? "pending"
@@ -80,7 +87,7 @@ export default function HashChainMonitoring() {
         : isVerifying ? "Verifying…"
         : result?.status === "INTACT"
             ? `All ${result.totalLinks} link${result.totalLinks !== 1 ? "s" : ""} verified`
-            : `Tampering detected — ${result.tamperedLinks.length} link${result.tamperedLinks.length !== 1 ? "s" : ""} affected`;
+            : `Tampering detected — ${issueCount} issue${issueCount !== 1 ? "s" : ""} found`;
 
     return (
         <>
@@ -126,6 +133,8 @@ export default function HashChainMonitoring() {
                         Re-deriving and comparing every hash in the chain — this may take a moment for large ledgers…
                     </p>
                 )}
+
+                {!isVerifying && hasVerified && result?.anchor && <AnchorStatus anchor={result.anchor} />}
 
                 {!isVerifying && hasVerified && result?.totalLinks === 0 && (
                     <p style={{ padding: "16px 20px", fontSize: 13, color: "var(--color-text-secondary,#6b7280)" }}>
@@ -235,7 +244,66 @@ export default function HashChainMonitoring() {
                     <TablePagination {...tamperedPager} onPageChange={tamperedPager.setPage} label="Affected records" />
                 </section>
             )}
+
+            {/* ── Records with no ledger entry ──────────────────────────────── */}
+            {hasVerified && result && result.unlinkedRecords?.length > 0 && (
+                <section className="card" style={{ marginTop: 16 }}>
+                    <div className="card__header">
+                        <div>
+                            <h2 className="card__title" style={{ color: "var(--color-danger,#dc2626)" }}>
+                                Records Without a Ledger Entry — {result.unlinkedRecords.length} Found
+                            </h2>
+                            <p className="card__sub">
+                                These financial records and certificates exist but were never added to the hash-linked ledger.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="table-wrapper">
+                        <table className="data-table">
+                            <thead>
+                                <tr>
+                                    <th className="data-table__number">No.</th>
+                                    <th>Record</th>
+                                    <th>What Was Detected</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {unlinkedPager.pageRows.map((record, index) => (
+                                    <tr key={`${record.type}-${record.label}`}>
+                                        <td className="data-table__number">{unlinkedPager.rowNumber(index)}</td>
+                                        <td>{record.label}</td>
+                                        <td style={{ fontSize: 12, color: "var(--color-danger,#dc2626)" }}>{record.reason}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <TablePagination {...unlinkedPager} onPageChange={unlinkedPager.setPage} label="Records without a ledger entry" />
+                </section>
+            )}
         </>
+    );
+}
+
+// Speaks up only when something is wrong with the copy of the chain's end
+// saved outside the database (Cloudflare R2): it no longer matches (history
+// cut short or rebuilt), or it can't be read. A match needs no words.
+function AnchorStatus({ anchor }) {
+    const text = {
+        MISMATCH: "Does not match the copy saved outside the database:",
+        UNAVAILABLE: "The copy saved outside the database could not be read. Try again later.",
+    }[anchor.status];
+    if (!text) return null;
+    const danger = anchor.status === "MISMATCH";
+    return (
+        <div style={{ padding: "12px 20px", fontSize: 13, color: danger ? "var(--color-danger,#dc2626)" : "var(--color-text-secondary,#6b7280)" }}>
+            <p style={{ margin: 0 }}><strong>Outside copy:</strong> {text}</p>
+            {danger && (
+                <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                    {anchor.reasons.map((reason, i) => <li key={i}>{reason}</li>)}
+                </ul>
+            )}
+        </div>
     );
 }
 

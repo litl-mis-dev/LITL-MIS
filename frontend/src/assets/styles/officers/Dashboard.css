@@ -2246,7 +2246,7 @@ button {
   z-index: 1001;
 }
 
-.document-tile:focus-visible {
+.document-tile:has(.document-tile__name:focus-visible) {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(239, 131, 21, 0.14);
 }
@@ -2360,6 +2360,13 @@ button {
 
 .document-tile__name {
   width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
   color: #111827;
   font-size: 14px;
   font-weight: 850;

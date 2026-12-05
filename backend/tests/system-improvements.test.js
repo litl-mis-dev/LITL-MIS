@@ -59,6 +59,11 @@ const fakePrisma = {
     },
   },
   semester: table('semesters'),
+  payment: { findMany: async () => [] },
+  disbursement: { findMany: async () => [] },
+  returnFund: { findMany: async () => [] },
+  certificate: { findMany: async () => [] },
+  membershipCertificate: { findMany: async () => [] },
   fundCategory: {
     ...table('categories'),
     update: ({ where, data }) => ({ where, data }),
