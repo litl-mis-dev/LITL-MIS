@@ -21,6 +21,7 @@ import {
     isPastDate, isWithinClassHours, minScheduleDate, titleCaseOnBlur, todayDateString,
     maxScheduleDate, isBeyondScheduleYears, scheduleYearsMessage,
 } from "../../../utils/formInputs.js";
+import * as dates from "../../../utils/dates";
 
 const accessOptions        = ["Members", "Officers"];
 const maxDescriptionLength = LIMITS.eventDescription;
@@ -180,7 +181,7 @@ export default function Events() {
                 const records = (data.attendances ?? []).map(a => ({
                     code:       a.qrCode,
                     member:     a.member ?? null,
-                    checkedInAt: new Date(a.checkedInAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }),
+                    checkedInAt: dates.formatTime(a.checkedInAt),
                     scannedAt:  new Date(a.checkedInAt).getTime(),
                 }));
                 setAttendanceRecords(prev => ({ ...prev, [eventId]: records }));
@@ -372,7 +373,7 @@ export default function Events() {
             const records = (data.attendances ?? []).map(a => ({
                 code:       a.qrCode,
                 member:     a.member ?? null,
-                checkedInAt: new Date(a.checkedInAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }),
+                checkedInAt: dates.formatTime(a.checkedInAt),
                 scannedAt:  new Date(a.checkedInAt).getTime(),
             }));
             setAttendanceRecords(prev => ({ ...prev, [eventId]: records }));
@@ -380,7 +381,7 @@ export default function Events() {
     }
 
     function handleQrScan(decodedText) {
-        const checkedInAt = new Date().toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
+        const checkedInAt = dates.formatTime(new Date());
         const scannedAt   = Date.now();
         setScanResult(decodedText);
 
@@ -895,7 +896,7 @@ function ModalHeader({ eyebrow, title, onClose }) {
 
 function formatDate(v) {
     if (!v) return "Date to be set";
-    return new Intl.DateTimeFormat("en", { month: "short", day: "2-digit", year: "numeric" }).format(new Date(`${v}T00:00:00`));
+    return dates.formatDate(v);
 }
 
 // The Budget dropdown: pick the disbursement that funds the event, and its
@@ -931,9 +932,7 @@ function formatBudget(v) {
 
 function formatTime(v) {
     if (!v) return "Time to be set";
-    const [h, m] = v.split(":");
-    const d = new Date(); d.setHours(Number(h), Number(m), 0, 0);
-    return new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(d);
+    return dates.formatTime(v);
 }
 
 function isHappeningEvent(e)  { return e.status === "Open"; }

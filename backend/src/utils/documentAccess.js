@@ -1,4 +1,5 @@
 const { OFFICER_ROLES, OFFICER_MANAGERS } = require('./roles')
+const { formatDate: displayDate, formatDateTime: displayDateTime } = require('./schedule')
 
 // ── Group <-> label mapping (matches Documents.jsx groupAccessOptions exactly) ─
 
@@ -136,17 +137,14 @@ function formatMemberName(user) {
   return user?.email ?? 'Unknown'
 }
 
+// "Nov 25, 2026" in Philippine time.
 function formatDate(date) {
-  if (!date) return null
-  return new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(date))
+  return date ? displayDate(date) : null
 }
 
 // "Nov 25, 2026, 10:42 AM" in Philippine time.
 function formatDateTime(date) {
-  if (!date) return null
-  return new Intl.DateTimeFormat('en-PH', {
-    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila',
-  }).format(new Date(date))
+  return date ? displayDateTime(date) : null
 }
 
 function formatFileSize(bytes) {

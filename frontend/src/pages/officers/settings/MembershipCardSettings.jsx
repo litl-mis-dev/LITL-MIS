@@ -7,6 +7,7 @@ import {
 import { useRole } from '../../../utils/useRole.js'
 import LoadingState from '../../../components/ui/LoadingState.jsx'
 import ConfirmActionButton from '../../../components/officers/ConfirmActionButton.jsx'
+import * as dates from '../../../utils/dates'
 
 const MAX_SIZE_MB    = 10
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024
@@ -18,10 +19,7 @@ function formatFileSize(size = 0) {
 }
 
 function formatUploadDate(value) {
-    return new Intl.DateTimeFormat('en-PH', {
-        month: 'short', day: 'numeric', year: 'numeric',
-        hour: 'numeric', minute: '2-digit',
-    }).format(new Date(value))
+    return dates.formatDateTime(value)
 }
 
 export default function MembershipCardSettings() {

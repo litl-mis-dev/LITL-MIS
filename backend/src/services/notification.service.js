@@ -4,7 +4,7 @@ const { emitToUser } = require('../realtime/socket')
 const { sendPushToUser } = require('./push.service')
 const { loadPermissions } = require('./permissions.service')
 const { OFFICER_ROLES } = require('../utils/roles')
-const { todayInOrgTimezone, nextDateString, hourInOrgTimezone } = require('../utils/schedule')
+const { todayInOrgTimezone, nextDateString, hourInOrgTimezone, formatDate } = require('../utils/schedule')
 const { LIMITS } = require('../utils/validators')
 
 // ── Low-level helpers ───────────────────────────────────────────────────────
@@ -123,12 +123,7 @@ async function getApprovedMemberIds() {
 }
 
 function formatDateLabel(dateStr) {
-  if (!dateStr) return dateStr
-  const [y, m, d] = dateStr.split('-').map(Number)
-  if (!y || !m || !d) return dateStr
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-    month: 'long', day: 'numeric', year: 'numeric',
-  })
+  return formatDate(dateStr) || dateStr
 }
 
 function formatTimeLabel(timeStr) {

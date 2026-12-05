@@ -15,6 +15,7 @@ import Spinner from "../../components/ui/Spinner.jsx";
 import CharCount from "../../components/ui/CharCount.jsx";
 import OptionalMark from "../../components/ui/OptionalMark.jsx";
 import { LIMITS } from "../../utils/fieldLimits.js";
+import * as dates from "../../utils/dates";
 
 // Certification → Academic Year → Semester → Event → certificates
 const LEVEL = { ROOT: "root", ARCHIVE: "archive", SEMESTER: "semester", EVENT: "event" };
@@ -756,7 +757,7 @@ function formatEventStatus(status) {
 
 function formatEventDate(dateValue) {
   if (!dateValue) return "—";
-  return new Intl.DateTimeFormat("en", { month: "short", day: "2-digit", year: "numeric" }).format(new Date(dateValue));
+  return dates.formatDate(dateValue);
 }
 
 function formatFileSize(size) {

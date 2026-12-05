@@ -8,6 +8,7 @@ import { renderVerifiedMembershipCertificateImage } from "../utils/downloadMembe
 import LoadingState from "../components/ui/LoadingState.jsx";
 import RequiredMark from "../components/ui/RequiredMark.jsx";
 import { LIMITS } from "../utils/fieldLimits.js";
+import * as dates from "../utils/dates";
 
 export default function CertificateVerificationPage() {
   const { token = "" } = useParams();
@@ -153,7 +154,7 @@ export default function CertificateVerificationPage() {
                     ) : (
                       <>
                         <div><dt>Activity</dt><dd>{result.record.eventTitle}</dd></div>
-                        {result.record.eventDate && <div><dt>Event date</dt><dd>{result.record.eventDate}</dd></div>}
+                        {result.record.eventDate && <div><dt>Event date</dt><dd>{formatDate(result.record.eventDate)}</dd></div>}
                       </>
                     )}
                     <div><dt>Issued</dt><dd>{formatDate(result.record.issuedAt)}</dd></div>
@@ -218,7 +219,7 @@ function buildDisplayResult(data) {
 
 function formatDate(value) {
   if (!value) return "—";
-  return new Intl.DateTimeFormat("en", { month: "short", day: "2-digit", year: "numeric" }).format(new Date(value));
+  return dates.formatDate(value);
 }
 
 function getCertificateIdFromQr(value) {

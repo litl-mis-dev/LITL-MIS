@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { previewPayment, recordPayment } from "../../../services/financial.service.js";
 import LoadingState from "../../../components/ui/LoadingState.jsx";
+import * as dates from "../../../utils/dates";
 
 const PAYMENT_UNIT = 100;
 const SEMESTER_LABELS = { FIRST: "1st Semester", SECOND: "2nd Semester" };
@@ -57,7 +58,7 @@ function PaymentHistoryList({ history, loading, error }) {
                             </p>
                             {row.payment && (
                                 <p style={{ fontSize: 12, color: "#6b7280", margin: 0 }}>
-                                    {new Date(row.payment.paidAt).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "2-digit" })}
+                                    {dates.formatDate(row.payment.paidAt)}
                                     {" · "}₱{parseFloat(row.payment.amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
                                 </p>
                             )}

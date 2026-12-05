@@ -6,6 +6,7 @@ import { downloadAttendancePdf, sortAttendanceRecords } from "../../../utils/dow
 import TablePagination from "../../../components/ui/TablePagination.jsx";
 import { usePagination } from "../../../utils/usePagination.js";
 import { LIMITS } from "../../../utils/fieldLimits.js";
+import * as dates from "../../../utils/dates";
 
 const YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
 
@@ -41,10 +42,7 @@ export default function EventAttendance() {
             member:     a.member ?? null,
             // Full, unambiguous timestamp used for the PDF export
             checkedInAtIso: a.checkedInAt,
-            checkedInAt: new Date(a.checkedInAt).toLocaleTimeString("en", {
-              hour: "numeric",
-              minute: "2-digit",
-            }),
+            checkedInAt: dates.formatTime(a.checkedInAt),
             scannedAt:  new Date(a.checkedInAt).getTime(),
           }))
         );

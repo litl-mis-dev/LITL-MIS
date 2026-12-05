@@ -1,6 +1,6 @@
 // Date/time rules for anything users schedule (events). Mirrors
 // frontend/src/utils/formInputs.js — the frontend limits the inputs, this
-// is the check that actually holds.
+// is the check that actually holds. Also how dates are shown to people.
 
 const ORG_TIMEZONE = 'Asia/Manila'
 const CLASS_HOURS_START = '07:00'
@@ -70,8 +70,33 @@ function hourInOrgTimezone(now = new Date()) {
   }).format(now))
 }
 
+// Dates people read, in the system's one style (same as
+// frontend/src/utils/dates.js): "Dec 4, 2026", "Dec 4, 2026, 3:05 PM",
+// "3:05:12 PM". Timestamps show in Philippine time; a date-only value
+// ("2026-12-04") is a calendar date and shows as that day.
+const displayFormatters = new Map()
+function formatForDisplay(value, options) {
+  if (value === null || value === undefined || value === '') return ''
+  const dateOnly = typeof value === 'string' && DATE_REGEX.test(value)
+  const date = dateOnly ? new Date(`${value}T00:00:00Z`) : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const timeZone = dateOnly ? 'UTC' : ORG_TIMEZONE
+  const key = `${timeZone} ${JSON.stringify(options)}`
+  if (!displayFormatters.has(key)) displayFormatters.set(key, new Intl.DateTimeFormat('en-US', { ...options, timeZone }))
+  // Newer ICU puts a narrow no-break space before AM/PM; use a plain one.
+  return displayFormatters.get(key).format(date).replace(/\u202f/g, ' ')
+}
+
+const formatDate = (value) => formatForDisplay(value, { month: 'short', day: 'numeric', year: 'numeric' })
+const formatTimeWithSeconds = (value) => formatForDisplay(value, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+function formatDateTime(value) {
+  const date = formatDate(value)
+  return date && `${date}, ${formatForDisplay(value, { hour: 'numeric', minute: '2-digit' })}`
+}
+
 module.exports = {
   ORG_TIMEZONE, CLASS_HOURS_START, CLASS_HOURS_END,
   todayInOrgTimezone, timeInOrgTimezone, nextDateString, hourInOrgTimezone, isValidDateString, isWithinClassHours,
   scheduleYears, validateScheduleDate, validateScheduleTime,
+  formatDate, formatDateTime, formatTimeWithSeconds,
 }

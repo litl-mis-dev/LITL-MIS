@@ -204,7 +204,7 @@ export function drawDocumentMeta(context, record = {}) {
         drawLine(context, valueX - 8, y + 5, lineEndX, y + 5, 2, TEXT);
     }
 
-    drawMetaField("Date Issued:", record.date ?? record.dateIssued, contentLeft, 455, contentLeft + 150, contentLeft + 360);
+    drawMetaField("Date Issued:", record.dateIssued ?? record.date, contentLeft, 455, contentLeft + 150, contentLeft + 360);
     // Issue No. widens to the left for longer references (DIS-2026-11-30-12);
     // short ones keep the usual spot.
     const issueNo = getValue(record.id ?? record.issueNo, "");

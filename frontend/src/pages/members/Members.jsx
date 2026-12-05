@@ -6,6 +6,7 @@ import { getMemberFundSummary, getMyPaymentHistory } from "../../services/financ
 import { getSocket } from "../../services/socket.js";
 import MemberNotices from "./MemberNotices.jsx";
 import "../../assets/styles/members/MemberDashboard.css";
+import * as dates from "../../utils/dates";
 
 const SEMESTER_LABELS = { FIRST: "1st Semester", SECOND: "2nd Semester" };
 
@@ -335,21 +336,18 @@ function formatSemester(semester, isLoading) {
 
 function formatEventDate(value) {
   if (!value) return "Date to be set";
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit" }).format(new Date(`${value}T00:00:00`));
+  return dates.formatUpcomingDate(value);
 }
 
 // The day the fee was paid (the time of day alone said nothing useful).
 function formatPaidDate(value) {
   if (!value) return "";
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
+  return dates.formatDate(value);
 }
 
 function formatTime(value) {
   if (!value) return "Time to be set";
-  const [hours, minutes] = value.split(":");
-  const date = new Date();
-  date.setHours(Number(hours), Number(minutes), 0, 0);
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date);
+  return dates.formatTime(value);
 }
 
 function formatCurrency(value) {

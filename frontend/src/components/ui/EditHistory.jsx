@@ -3,6 +3,7 @@ import ModalPortal from "./ModalPortal.jsx";
 import Spinner from "./Spinner.jsx";
 import { getEditHistory } from "../../services/history.service.js";
 import LastEdited from "./LastEdited.jsx";
+import * as dates from "../../utils/dates";
 
 // Who changed a record, when, and what — without opening the Activity Log.
 // variant "inline" (record details): a summary of the latest change, the name
@@ -10,9 +11,7 @@ import LastEdited from "./LastEdited.jsx";
 // the table already shows): just the link. The link opens the full history.
 // `refreshKey`: change it after saving the record to reload the history.
 
-const dateTime = (iso) => new Date(iso).toLocaleString("en-PH", {
-    month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
-});
+const dateTime = (iso) => dates.formatDateTime(iso);
 
 const MONEY_FIELD = /amount|budget/i;
 function formatValue(field, value) {

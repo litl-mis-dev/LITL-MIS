@@ -72,8 +72,17 @@ test('date filters are whole days in Philippine time, whatever the server clock'
 test('times are shown in Philippine time', async () => {
   rows = [entry(7, 'LOGIN_SUCCESS', '2026-11-30T17:30:00Z')]; matching = 1
   const res = await list({})
-  assert.equal(res.body.logs[0].date, 'Dec 01, 2026')
-  assert.match(res.body.logs[0].time, /^01:30:00\sAM$/)
+  assert.equal(res.body.logs[0].date, 'Dec 1, 2026')
+  assert.equal(res.body.logs[0].time, '1:30:00 AM')
+})
+
+test('dates use the one system style: "Dec 4, 2026", with Philippine time for timestamps', () => {
+  const { formatDate, formatDateTime, formatTimeWithSeconds } = require(path.join(backend, 'src/utils/schedule'))
+  assert.equal(formatDate('2026-12-04'), 'Dec 4, 2026', 'a date-only value is that calendar day')
+  assert.equal(formatDate(new Date('2026-12-03T17:30:00Z')), 'Dec 4, 2026', 'already Dec 4 in Manila')
+  assert.equal(formatDateTime('2026-12-04T07:05:00Z'), 'Dec 4, 2026, 3:05 PM')
+  assert.equal(formatTimeWithSeconds('2026-12-04T07:05:12Z'), '3:05:12 PM')
+  for (const empty of [null, undefined, '', 'not a date']) assert.equal(formatDate(empty), '')
 })
 
 test('PDF download: same filters as the page, every matching row, and the download is logged', async () => {

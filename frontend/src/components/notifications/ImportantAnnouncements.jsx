@@ -1,4 +1,5 @@
 import { useNotifications } from "../../context/NotificationContext"
+import * as dates from "../../utils/dates"
 
 const RECIPIENT_LABELS = {
   MEMBERS: "For Members",
@@ -8,9 +9,7 @@ const RECIPIENT_LABELS = {
 
 function formatExpiry(expiresAt) {
   if (!expiresAt) return null
-  return new Date(expiresAt).toLocaleDateString("en-US", {
-    month: "short", day: "numeric", year: "numeric",
-  })
+  return dates.formatDate(expiresAt)
 }
 
 // Pinned, non-dismissible announcements. Deliberately has no remove/dismiss
