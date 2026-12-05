@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getAnnouncement } from "../../services/announcement.service";
 import "../../assets/styles/AnnouncementModal.css";
 import ModalPortal from "../ui/ModalPortal.jsx";
+import * as dates from "../../utils/dates";
 
 const RECIPIENT_LABELS = {
   MEMBERS: "Members",
@@ -11,9 +12,7 @@ const RECIPIENT_LABELS = {
 
 function formatDateTime(value) {
   if (!value) return "";
-  return new Date(value).toLocaleString("en-US", {
-    month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
-  });
+  return dates.formatDateTime(value);
 }
 
 // Full details of one announcement. `announcementId` loads it from the server

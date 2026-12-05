@@ -11,6 +11,7 @@ import {
     getValue,
     loadActiveDocumentAssets,
 } from "./certificatePdf";
+import { formatFormalDate } from "./dates";
 
 function renderCertificateCanvas(record, assets = {}) {
     const details = record.details ?? {};
@@ -31,7 +32,7 @@ function renderCertificateCanvas(record, assets = {}) {
         `sourced from ${getValue(details.sourceOfFund ?? details.sourceOfFundName)}.` +
         (details.disbursementReference ? ` Returned from disbursement ${details.disbursementReference}.` : "") +
         (details.revisedAt
-            ? ` Revised ${new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", year: "numeric" }).format(new Date(details.revisedAt))}.`
+            ? ` Revised ${formatFormalDate(details.revisedAt)}.`
             : "");
 
     const nextY = Math.max(drawCertificateBody(context, bodyText), 840);

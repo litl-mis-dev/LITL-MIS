@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import litlLogoUrl from "../assets/images/LITL_Logo.png";
 import { getDocumentAssets } from "../services/documentAsset.service.js";
 import api from "../services/api.js";
+import { formatDate } from "./dates";
 
 const MM_TO_PT = 72 / 25.4;
 const PX_PER_MM = 10;
@@ -89,9 +90,7 @@ function getIssueDate(member) {
     const value = member?.issueDate || member?.issuedAt || member?.createdAt;
     const date = value ? new Date(value) : new Date();
 
-    return Number.isNaN(date.getTime())
-        ? new Date().toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "2-digit" })
-        : date.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "2-digit" });
+    return formatDate(Number.isNaN(date.getTime()) ? new Date() : date);
 }
 
 // The combined front+back template is cached per-download-batch so

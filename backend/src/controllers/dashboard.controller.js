@@ -3,6 +3,7 @@ const { logError } = require('../utils/logger')
 const { getSemesterEndingBalance, getTotalFund, getTurnoverAmount } = require('../services/calculations.service')
 const { ROLE_POSITION_LABELS, MEMBERSHIP_USER_FILTER } = require('../utils/roles')
 const { AUDIT_ACTION_LABELS } = require('../utils/auditActions')
+const { formatDate } = require('../utils/schedule')
 
 // Readable names for the dashboard lists (the raw values are database codes).
 const EVENT_STATUS_LABELS = { OPEN: 'Open', COMING_SOON: 'Coming Soon' }
@@ -154,10 +155,7 @@ const getDashboardStats = async (req, res) => {
 
     const colors = ['blue', 'green', 'orange', 'indigo', 'red']
     const upcomingEvents = upcomingEventsRaw.map((e, i) => {
-      const dateStr = e.date
-        ? new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-            .format(new Date(`${e.date}T00:00:00`))
-        : 'TBD'
+      const dateStr = e.date ? formatDate(e.date) : 'TBD'
       return {
         title: e.title,
         desc:  `${dateStr}${e.location ? ` – ${e.location}` : ''}`,
@@ -192,9 +190,7 @@ const getDashboardStats = async (req, res) => {
       const m = log.actor?.member
       const actorName = m ? `${m.firstName} ${m.lastName}` : 'System'
       const roleLabel = ROLE_LABELS[log.actor?.role] ?? log.actor?.role ?? ''
-      const when = new Intl.DateTimeFormat('en-US', {
-        month: 'short', day: '2-digit', year: 'numeric'
-      }).format(new Date(log.createdAt))
+      const when = formatDate(log.createdAt)
       return {
         title: AUDIT_ACTION_LABELS[log.action] ?? log.action ?? 'Activity recorded',
         desc:  `${when} · ${actorName}`,

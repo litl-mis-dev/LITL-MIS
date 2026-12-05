@@ -2,7 +2,7 @@ const crypto = require('crypto')
 const prisma = require('../lib/prisma')
 const { logError } = require('../utils/logger')
 const { LIMITS } = require('../utils/validators')
-const { isValidDateString, ORG_TIMEZONE } = require('../utils/schedule')
+const { isValidDateString, ORG_TIMEZONE, formatDate, formatTimeWithSeconds: formatTime } = require('../utils/schedule')
 const { writeAuditLog } = require('../utils/auditLog')
 const {
   AUDIT_ACTION_LABELS,
@@ -265,18 +265,6 @@ function formatAmount(value) {
   const n = parseFloat(value)
   if (!isFinite(n)) return null
   return n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function formatDate(date) {
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short', day: '2-digit', year: 'numeric', timeZone: ORG_TIMEZONE
-  }).format(new Date(date))
-}
-
-function formatTime(date) {
-  return new Intl.DateTimeFormat('en-US', {
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, timeZone: ORG_TIMEZONE
-  }).format(new Date(date))
 }
 
 // Generates a human-readable, audit-friendly description from an action key

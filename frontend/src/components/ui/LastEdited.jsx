@@ -3,8 +3,10 @@
 //   Maria Santos (Nov 25, 2026)
 // `edit` is the record's `lastEdit` from the server ({ name, at, summary,
 // summaryFull }), or null when there's nothing recorded for it yet.
+import * as dates from "../../utils/dates";
+
 function formatEditDate(value) {
-    return new Date(value).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
+    return dates.formatDate(value);
 }
 
 export default function LastEdited({ edit, empty = "—" }) {

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { isNonMemberRole } from "../../utils/roles";
 import { useNotifications } from "../../context/NotificationContext";
-import { timeAgo } from "../../utils/timeAgo";
+import { timeAgo } from "../../utils/dates";
 import ImportantAnnouncements from "../../components/notifications/ImportantAnnouncements.jsx";
 import PushPrompt from "../../components/notifications/PushPrompt.jsx";
 import "../../assets/styles/officers/Topbar.css";

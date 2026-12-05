@@ -2,14 +2,11 @@
 // the Financial module pages and History ▸ Archive so both show — and generate
 // certificates from — exactly the same data.
 
+import { formatDate, formatFormalDate } from './dates'
+
 function formatCurrency(value) {
   const n = parseFloat(value) || 0
   return `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-}
-
-function formatDate(isoString) {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-    .format(new Date(isoString))
 }
 
 // The amount released never changes; the amount spent is that minus what was
@@ -20,6 +17,7 @@ export function mapDisbursementRow(d) {
   return {
     id: d.reference,
     date: formatDate(d.createdAt),
+    dateIssued: formatFormalDate(d.createdAt), // printed on the receipt form
     recipient: d.name,
     purpose: d.purposeOfFund,
     titleOfActivities: d.titleOfActivities,
@@ -76,6 +74,7 @@ export function mapReturnFundRow(rf) {
   return {
     id:               rf.reference,
     date:             formatDate(rf.createdAt),
+    dateIssued:       formatFormalDate(rf.createdAt), // printed on the receipt form
     returnedBy:       rf.receivedFrom,
     reason:           rf.disbursement?.purposeOfFund ?? '',
     titleOfActivities: rf.disbursement?.titleOfActivities ?? '',

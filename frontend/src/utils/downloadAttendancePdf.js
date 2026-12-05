@@ -16,6 +16,7 @@ import {
     getCertificateContentLayout,
     loadActiveDocumentAssets,
 } from "./certificatePdf";
+import { formatDate, formatFormalDateTime } from "./dates";
 
 const MM_TO_PT = 72 / 25.4;
 const A4 = { width: 210, height: 297 };
@@ -112,9 +113,7 @@ function groupByYearAndSection(sortedRecords) {
 
 // "October 15, 2026, 2:35 PM" — always the real current date/time.
 function formatGeneratedAt(date = new Date()) {
-    const day = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(date);
-    const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date);
-    return `${day}, ${time}`;
+    return formatFormalDateTime(date);
 }
 
 function fitText(ctx, text, maxWidth) {
@@ -534,8 +533,7 @@ function drawLogRow(ctx, y, layout, isEvenRow, columns) {
 
 // "Search "cash" · Modules: Events, Financial · Dec 1, 2026 to Dec 31, 2026"
 function describeLogFilters(filters = {}) {
-    const formatDay = (value) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
-        .format(new Date(`${value}T00:00:00Z`));
+    const formatDay = formatDate;
     const parts = [];
     if (filters.q) parts.push(`Search "${filters.q}"`);
     if (filters.modules?.length) parts.push(`Modules: ${filters.modules.join(", ")}`);
@@ -572,7 +570,7 @@ export async function downloadActivityLogsPdf(exportData) {
     drawDocumentMetaFields(context, {
         ...sideEdges,
         leftLabel: "Date Generated:",
-        leftValue: `${exportData.generatedDate}, ${exportData.generatedTime}`,
+        leftValue: formatFormalDateTime(exportData.generatedAt) || `${exportData.generatedDate}, ${exportData.generatedTime}`,
         rightLabel: "Total Records:",
         rightValue: String(rows.length),
     });

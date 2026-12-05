@@ -4,6 +4,7 @@ import { getSocket } from "../../services/socket.js";
 import "../../assets/styles/members/MemberDashboard.css";
 import LoadingState from "../../components/ui/LoadingState.jsx";
 import { LIMITS } from "../../utils/fieldLimits.js";
+import * as dates from "../../utils/dates";
 
 const TAG_CLASS = {
   open: "open",
@@ -178,7 +179,7 @@ function Detail({ label, value }) {
 
 function formatDate(value) {
   if (!value) return "Date to be set";
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", year: "numeric" }).format(new Date(`${value}T00:00:00`));
+  return dates.formatDate(value);
 }
 
 function formatBudget(value) {
@@ -188,10 +189,7 @@ function formatBudget(value) {
 
 function formatTime(value) {
   if (!value) return "Time to be set";
-  const [hours, minutes] = value.split(":");
-  const date = new Date();
-  date.setHours(Number(hours), Number(minutes), 0, 0);
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date);
+  return dates.formatTime(value);
 }
 
 function getTagClass(status = "") {

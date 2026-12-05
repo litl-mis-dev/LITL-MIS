@@ -23,6 +23,7 @@ import { useRole } from "../../utils/useRole.js";
 import EditHistory from "../../components/ui/EditHistory.jsx";
 import LastEdited from "../../components/ui/LastEdited.jsx";
 import { LIMITS } from "../../utils/fieldLimits.js";
+import * as dates from "../../utils/dates";
 
 const STATUS_OPTIONS = ["PENDING", "REVIEW", "FOR_CLARIFICATION", "CLEARED"];
 const FILTERS = ["All", ...STATUS_OPTIONS];
@@ -44,11 +45,7 @@ function formatCurrency(value) {
 function formatDate(value) {
   if (!value) return "N/A";
 
-  return new Date(value).toLocaleDateString("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return dates.formatDate(value);
 }
 
 function statusClass(status) {

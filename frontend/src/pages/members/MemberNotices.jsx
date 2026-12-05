@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "../../context/NotificationContext.jsx";
+import * as dates from "../../utils/dates";
 
 const MAX_VISIBLE = 4;
 
@@ -117,8 +118,5 @@ function eventsToday(events) {
 
 function formatTime(value) {
   if (!value) return "";
-  const [hours, minutes] = value.split(":");
-  const date = new Date();
-  date.setHours(Number(hours), Number(minutes), 0, 0);
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date);
+  return dates.formatTime(value);
 }

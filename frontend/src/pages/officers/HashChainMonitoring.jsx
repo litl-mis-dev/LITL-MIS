@@ -4,6 +4,7 @@ import { verifyLedger } from "../../services/ledger.service.js";
 import { getSocket } from "../../services/socket.js";
 import TablePagination from "../../components/ui/TablePagination.jsx";
 import { usePagination } from "../../utils/usePagination.js";
+import * as dates from "../../utils/dates";
 
 const MIN_VISIBLE_VERIFYING_MS = 900;
 
@@ -18,10 +19,7 @@ function formatHash(hash) {
 }
 
 function formatDateTime(iso) {
-    return new Date(iso).toLocaleString("en-PH", {
-        month: "short", day: "numeric", year: "numeric",
-        hour: "2-digit", minute: "2-digit", second: "2-digit"
-    });
+    return dates.formatDateTimeSeconds(iso);
 }
 
 export default function HashChainMonitoring() {

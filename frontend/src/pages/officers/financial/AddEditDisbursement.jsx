@@ -7,6 +7,7 @@ import { formatPersonName, titleCaseOnBlur } from '../../../utils/formInputs.js'
 import CharCount from '../../../components/ui/CharCount.jsx'
 import { LIMITS } from '../../../utils/fieldLimits.js'
 import ModalPortal from '../../../components/ui/ModalPortal.jsx'
+import * as dates from '../../../utils/dates'
 
 // Fields holding a person's name — capitalized as they're typed.
 const NAME_FIELDS = new Set(['name', 'receivedBy'])
@@ -36,8 +37,7 @@ function formatCurrencyDisplay(value) {
 }
 
 function todayFormatted() {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-    .format(new Date())
+  return dates.formatDate(new Date())
 }
 
 const emptyForm = {

@@ -7,14 +7,13 @@ import { getSocket } from "../../services/socket";
 import Spinner from "../../components/ui/Spinner.jsx";
 import TablePagination from "../../components/ui/TablePagination.jsx";
 import { usePagination } from "../../utils/usePagination.js";
+import * as dates from "../../utils/dates";
 
 const SEMESTER_LABELS = { FIRST: "First", SECOND: "Second" }
 
 function formatDate(iso) {
   if (!iso) return null
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short", day: "2-digit", year: "numeric"
-  }).format(new Date(iso))
+  return dates.formatDate(iso)
 }
 
 export default function Membership() {

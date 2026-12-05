@@ -11,6 +11,7 @@ import { formatPersonName, SUFFIX_OPTIONS } from "../../../utils/formInputs.js";
 import CharCount from "../../../components/ui/CharCount.jsx";
 import OptionalMark from "../../../components/ui/OptionalMark.jsx";
 import { LIMITS } from "../../../utils/fieldLimits.js";
+import * as dates from "../../../utils/dates";
 
 // Settings ▸ Advisers — President only. Advisers and the Department Chair
 // join by email invitation; both titles have the same access. Seat limits,
@@ -26,7 +27,7 @@ const inputClass = "h-10 w-full rounded-lg border border-gray-300 bg-white px-3 
 const primaryButton = "rounded-md bg-(--primary) px-3 py-1.5 text-sm font-medium text-white hover:bg-(--primary-hover) disabled:opacity-50";
 const secondaryButton = "rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
 
-const formatDate = (value) => new Date(value).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
+const formatDate = (value) => dates.formatDateTime(value);
 
 export default function AdviserSettings() {
     const [data, setData] = useState(null);
