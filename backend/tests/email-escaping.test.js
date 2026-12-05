@@ -44,7 +44,7 @@ for (const [kind, send] of Object.entries(AUTOMATED)) {
     assert.doesNotMatch(html, /Hello/)
     assert.match(html, /League of Information Technology Leaders/)
     assert.match(html, /Please do not reply to this email/)
-    assert.match(html, /litl\.mis\.dev@gmail\.com/)
+    assert.match(html, /cvsu13\.litl@gmail\.com/)
     assert.doesNotMatch(html, /LITL-MIS/)
     assert.ok(text, 'has a plain-text copy')
     assert.doesNotMatch(text, /<[a-z/][^>]*>/i)

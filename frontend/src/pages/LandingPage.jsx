@@ -39,7 +39,7 @@ const FEATURES = [
 ];
 
 const CONTACT_ITEMS = [
-  { label: "Email", value: "litl.external@gmail.com", href: "mailto:litl.external@gmail.com" },
+  { label: "Email", value: "cvsu13.litl@gmail.com", href: "mailto:cvsu13.litl@gmail.com" },
   { label: "Facebook", value: "facebook.com/LITLcvsu13", href: "https://www.facebook.com/LITLcvsu13" },
 ];
 

@@ -6,7 +6,7 @@ import "../assets/styles/LandingPage.css";
 // The public Privacy Notice (Data Privacy Act of 2012, RA 10173) and Terms and
 // Conditions. Both describe what the system actually does: keep them in step
 // when that changes, and update the page's "Last updated" date.
-const CONTACT_EMAIL = "litl.mis.dev@gmail.com";
+const CONTACT_EMAIL = "cvsu13.litl@gmail.com";
 
 function ContactEmail() {
   return <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
@@ -43,7 +43,7 @@ function LegalPage({ title, updated, children }) {
 
 export function PrivacyNotice() {
   return (
-    <LegalPage title="Privacy Notice" updated="December 3, 2026">
+    <LegalPage title="Privacy Notice" updated="December 5, 2026">
       <p>
         LITL respects your privacy and follows the <strong>Data Privacy Act of 2012 (Republic Act No. 10173)</strong>.
         This notice explains what the LITL Management Information System (LITL MIS) collects, why, who can see it,
@@ -134,7 +134,7 @@ export function PrivacyNotice() {
 
 export function TermsAndConditions() {
   return (
-    <LegalPage title="Terms and Conditions" updated="December 3, 2026">
+    <LegalPage title="Terms and Conditions" updated="December 5, 2026">
       <p>
         These terms explain the rules for using the LITL Management Information System (LITL MIS) of the League of
         Information Technology Leaders, Cavite State University – Trece Martires City Campus. By creating an account or

@@ -15,8 +15,8 @@ const transporter = nodemailer.createTransport({
 })
 
 // Where members can actually reach someone; the sender address is no-reply.
-// Same address as the Privacy Notice and Terms.
-const CONTACT_EMAIL = 'litl.mis.dev@gmail.com'
+// LITL's own inbox, which officers read; same as the Privacy Notice and Terms.
+const CONTACT_EMAIL = 'cvsu13.litl@gmail.com'
 
 // Every email opens with the LITL logo so members can tell it's genuine. The
 // image travels inside the email (a CID attachment), so it shows without the
