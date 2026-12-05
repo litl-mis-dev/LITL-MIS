@@ -14,6 +14,10 @@ const transporter = nodemailer.createTransport({
   },
 })
 
+// Where members can actually reach someone; the sender address is no-reply.
+// LITL's own inbox, which officers read; same as the Privacy Notice and Terms.
+const CONTACT_EMAIL = 'cvsu13.litl@gmail.com'
+
 // Every email opens with the LITL logo so members can tell it's genuine. The
 // image travels inside the email (a CID attachment), so it shows without the
 // "display images" prompt that linked images get.
@@ -23,22 +27,72 @@ const LOGO_HEADER = `<div style="text-align: center; margin-bottom: 16px;">`
   + `<img src="cid:${LOGO_CID}" alt="LITL" width="64" height="64" style="display: inline-block; width: 64px; height: 64px;" />`
   + `</div>`
 
-// Puts the logo at the top of the email's content (right after its first tag).
-function withLogo(html) {
+// Closes every email sent to members, advisers and students: who it is from,
+// that replies go nowhere, and where to write instead.
+const SIGN_OFF = `
+      <p style="color: #444; font-size: 14px; margin-top: 24px;">
+        Thank you,<br /><strong>League of Information Technology Leaders</strong>
+      </p>`
+const NO_REPLY_FOOTER = `
+      <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 24px 0 12px;" />
+      <p style="color: #888; font-size: 12px;">
+        This is an automated message from LITL MIS. Please do not reply to this email.
+        For questions, email us at <a href="mailto:${CONTACT_EMAIL}" style="color: #ef8315;">${CONTACT_EMAIL}</a>.
+      </p>`
+
+// Puts the logo at the top of the email's content (right after its first tag)
+// and, for automated emails, the sign-off and no-reply footer at its end.
+function withLayout(html, automated) {
   const firstTagEnd = html.indexOf('>')
-  return firstTagEnd === -1 ? LOGO_HEADER + html : html.slice(0, firstTagEnd + 1) + LOGO_HEADER + html.slice(firstTagEnd + 1)
+  let out = firstTagEnd === -1 ? LOGO_HEADER + html : html.slice(0, firstTagEnd + 1) + LOGO_HEADER + html.slice(firstTagEnd + 1)
+  if (automated) {
+    const lastClose = out.lastIndexOf('</div>')
+    out = lastClose === -1 ? out + SIGN_OFF + NO_REPLY_FOOTER : out.slice(0, lastClose) + SIGN_OFF + NO_REPLY_FOOTER + out.slice(lastClose)
+  }
+  return out
+}
+
+// The opening line of every email to a person.
+const greeting = (name) => `<p style="color: #444; font-size: 14px;">Greetings${name ? `, ${name}` : ''}!</p>`
+
+// The plain-text copy sent alongside the HTML, for text-only mail apps and
+// spam filters that expect one. Links become "label: address".
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
+function htmlToText(html) {
+  const KEEP_BREAK = '\u0001' // a line break someone typed (the contact form message)
+  return html
+    .replace(/(<p[^>]*white-space:\s*pre-wrap[^>]*>)([\s\S]*?)(<\/p>)/gi, (_, open, body, close) => open + body.replace(/\n/g, KEEP_BREAK) + close)
+    .replace(/\s+/g, ' ')
+    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) => {
+      const text = label.replace(/<[^>]+>/g, '').trim()
+      const target = href.replace(/^mailto:/i, '')
+      return text === target || text === href ? text : `${text}: ${target}`
+    })
+    .replace(/<hr[^>]*>/gi, '\n---\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|h[1-6]|div|tr|table)>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (e) => ENTITIES[e])
+    .split('\n').map((line) => line.trim()).join('\n')
+    .replaceAll(KEEP_BREAK, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }
 
 // nodemailer throws on failure, so a failed send reaches the caller's try/catch.
-const sendMail = (message) =>
-  transporter.sendMail({
+// `automated: false` (the contact form) leaves out the sign-off and no-reply footer.
+const sendMail = ({ automated = true, ...message }) => {
+  const html = message.html && withLayout(message.html, automated)
+  return transporter.sendMail({
     from: process.env.EMAIL_FROM,
     ...message,
-    ...(message.html && {
-      html: withLogo(message.html),
+    ...(html && {
+      html,
+      text: htmlToText(html.replace(LOGO_HEADER, '')),
       attachments: [...(message.attachments ?? []), { filename: 'litl-logo.png', path: LOGO_PATH, cid: LOGO_CID }],
     }),
   })
+}
 
 const PURPOSES = {
   EMAIL_VERIFICATION: {
@@ -68,12 +122,14 @@ const sendOtpEmail = async (toEmail, otp, purpose) => {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #1a1a1a;">${heading}</h2>
+      ${greeting()}
       <p style="color: #444; font-size: 14px;">${body}</p>
       <div style="background: #f4f4f5; padding: 16px; border-radius: 8px; text-align: center; margin: 20px 0;">
         <span style="font-size: 28px; font-weight: bold; letter-spacing: 4px; color: #1a1a1a;">${otp}</span>
       </div>
       <p style="color: #888; font-size: 12px;">
-        If you did not request this, you can safely ignore this email.
+        Never share this code with anyone, including LITL officers. If you did not request it,
+        you can safely ignore this email.
       </p>
     </div>
   `
@@ -87,15 +143,14 @@ const sendOtpEmail = async (toEmail, otp, purpose) => {
 
 // Membership fee payment reminder — sent to members who are unpaid/have an
 // unsettled obligation for the current active semester.
-const sendPaymentReminderEmail = async (toEmail, memberName, semesterLabel) => {
-  const name = escapeHtml(memberName || 'Member')
+const sendPaymentReminderEmail = async (toEmail, firstName, semesterLabel) => {
+  const name = escapeHtml(firstName || '')
   const semester = escapeHtml(semesterLabel)
+  const membershipUrl = `${(process.env.FRONTEND_URL || '').replace(/\/$/, '')}/members/membership`
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #1a1a1a;">Membership Fee Not Yet Paid</h2>
-      <p style="color: #444; font-size: 14px;">
-        Hello ${name},
-      </p>
+      ${greeting(name)}
       <p style="color: #444; font-size: 14px;">
         Your membership fee for the <strong>${semester}</strong> is <strong>still unpaid</strong>.
         Please pay it to an LITL officer to keep your membership active and in good standing.
@@ -105,6 +160,7 @@ const sendPaymentReminderEmail = async (toEmail, memberName, semesterLabel) => {
           Status: Unpaid for ${semester}
         </span>
       </div>
+      ${emailButton(escapeHtml(membershipUrl), 'View my membership')}
       <p style="color: #888; font-size: 12px;">
         Already paid? Your payment may not have been recorded yet. Please contact an LITL
         officer so they can record it.
@@ -178,21 +234,22 @@ const sendContactFormEmail = async ({ name, email, affiliation, organization, su
     replyTo: email,
     subject: `[Contact Form] ${subject}`,
     html,
+    automated: false,
   })
 }
 
 // Registration decision — sent to the student right after an officer approves
 // or rejects their registration. Students can't log in while pending/rejected,
 // so they never subscribe to push; email is the one channel that always reaches them.
-const sendRegistrationStatusEmail = async (toEmail, memberName, approved) => {
-  const name = escapeHtml(memberName || 'Student')
+const sendRegistrationStatusEmail = async (toEmail, firstName, approved) => {
+  const name = escapeHtml(firstName || '')
   const loginUrl = `${(process.env.FRONTEND_URL || '').replace(/\/$/, '')}/login`
 
   const html = approved
     ? `
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #1a1a1a;">Registration Approved</h2>
-      <p style="color: #444; font-size: 14px;">Hello ${name},</p>
+      ${greeting(name)}
       <p style="color: #444; font-size: 14px;">
         Congratulations! Your LITL membership registration has been <strong>approved</strong>
         and your account is now active. You can sign in using your email and password.
@@ -203,10 +260,11 @@ const sendRegistrationStatusEmail = async (toEmail, memberName, approved) => {
     : `
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #1a1a1a;">Registration Not Approved</h2>
-      <p style="color: #444; font-size: 14px;">Hello ${name},</p>
+      ${greeting(name)}
       <p style="color: #444; font-size: 14px;">
         We're sorry, but your LITL membership registration was <strong>not approved</strong>.
-        Please contact an officer for further assistance.
+        If you think this is a mistake, please contact an LITL officer or email us at
+        <a href="mailto:${CONTACT_EMAIL}" style="color: ${BRAND_ORANGE};">${CONTACT_EMAIL}</a>.
       </p>
     </div>
   `
@@ -222,17 +280,17 @@ const sendRegistrationStatusEmail = async (toEmail, memberName, approved) => {
 // The link carries the one-time token in the URL fragment (#token=…), which
 // browsers never send to the server, so it stays out of hosting access logs.
 const sendAdviserInviteEmail = async ({ toEmail, firstName, titleLabel, link, expiresAt }) => {
-  const name = escapeHtml(firstName || 'there')
+  const name = escapeHtml(firstName || '')
   const title = escapeHtml(titleLabel)
   const expires = escapeHtml(new Date(expiresAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }))
   const href = escapeHtml(link)
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
-      <h2 style="color: #1a1a1a;">You're invited to LITL-MIS</h2>
-      <p style="color: #444; font-size: 14px;">Hello ${name},</p>
+      <h2 style="color: #1a1a1a;">You're invited to LITL MIS</h2>
+      ${greeting(name)}
       <p style="color: #444; font-size: 14px;">
-        The LITL President has invited you to join LITL-MIS as <strong>${title}</strong>.
+        The LITL President has invited you to join LITL MIS as <strong>${title}</strong>.
         Open the link below to set your password and activate your account.
       </p>
       ${emailButton(href, 'Accept invitation')}
@@ -249,7 +307,7 @@ const sendAdviserInviteEmail = async ({ toEmail, firstName, titleLabel, link, ex
 
   await sendMail({
     to: toEmail,
-    subject: `Invitation: ${titleLabel} — LITL-MIS`,
+    subject: `Invitation: ${titleLabel} — LITL MIS`,
     html,
   })
 }
@@ -258,14 +316,14 @@ const sendAdviserInviteEmail = async ({ toEmail, firstName, titleLabel, link, ex
 // lets them set a password and start using the account. The one-time token is
 // in the URL fragment (#token=…), so it stays out of hosting access logs.
 const sendMemberSetupEmail = async ({ toEmail, firstName, link, expiresAt }) => {
-  const name = escapeHtml(firstName || 'there')
+  const name = escapeHtml(firstName || '')
   const expires = escapeHtml(new Date(expiresAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }))
   const href = escapeHtml(link)
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #1a1a1a;">Set up your LITL account</h2>
-      <p style="color: #444; font-size: 14px;">Hello ${name},</p>
+      ${greeting(name)}
       <p style="color: #444; font-size: 14px;">
         An LITL officer added you as a member of the League of Information Technology Leaders.
         Open the link below to set your password and start using your account.
@@ -287,12 +345,12 @@ const sendMemberSetupEmail = async ({ toEmail, firstName, link, expiresAt }) => 
 
 // Sent to the old and the new address when an officer corrects a member's
 // email, so a wrong change doesn't go unnoticed.
-const sendEmailChangedByOfficerEmail = async (toEmail, { memberName, newEmail, isOldAddress }) => {
-  const name = escapeHtml(memberName || 'Member')
+const sendEmailChangedByOfficerEmail = async (toEmail, { firstName, newEmail, isOldAddress }) => {
+  const name = escapeHtml(firstName || '')
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #1a1a1a;">Your LITL email was updated</h2>
-      <p style="color: #444; font-size: 14px;">Hello ${name},</p>
+      ${greeting(name)}
       <p style="color: #444; font-size: 14px;">
         An LITL officer updated the email address on your account to <strong>${escapeHtml(newEmail)}</strong>.
         ${isOldAddress ? 'From now on, sign in and receive LITL emails with that address.' : 'You can now sign in with this address.'}

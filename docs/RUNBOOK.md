@@ -144,7 +144,7 @@ and **write down what you do and when** as you go.
    (privacy.gov.ph) explains how to file the report. Tell students in plain
    words: what happened, what data, what LITL has done, what they should do
    (for example, change their password), and who to contact
-   (`litl.mis.dev@gmail.com`).
+   (`cvsu13.litl@gmail.com`).
 6. **Stop it happening again.** Fix the cause, then check that
    `/api/health/ready` is `ready` and that sign-in works. Keep the written
    record, even if the breach didn't need to be reported.

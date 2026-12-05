@@ -533,10 +533,7 @@ async function deliverPaymentReminders({ actorId, unpaidMembers, activeSemester,
   for (let i = 0; i < unpaidMembers.length; i += EMAIL_BATCH_SIZE) {
     const batch = unpaidMembers.slice(i, i + EMAIL_BATCH_SIZE)
     const settled = await Promise.allSettled(
-      batch.map(member => {
-        const memberName = [member.firstName, member.middleName, member.lastName, member.suffix].filter(Boolean).join(' ')
-        return sendPaymentReminderEmail(member.user.email, memberName, semesterLabel)
-      })
+      batch.map(member => sendPaymentReminderEmail(member.user.email, member.firstName, semesterLabel))
     )
     results.push(...settled)
     if (i + EMAIL_BATCH_SIZE < unpaidMembers.length) {
