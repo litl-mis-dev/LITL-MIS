@@ -58,8 +58,12 @@ const fakePrisma = {
   fundCategory: {
     findUnique: async ({ where }) => byId(db.categories, where.id),
     findFirst: async () => null, // no turnover category
+    findMany: async () => [], // seeded without ledger entries
   },
+  certificate: { findMany: async () => [] },
+  membershipCertificate: { findMany: async () => [] },
   payment: {
+    findMany: async () => [], // seeded without ledger entries
     aggregate: async ({ where }) => sum(db.payments.filter((p) => p.semesterId === where.semesterId)),
   },
   user: {
@@ -188,7 +192,7 @@ const disbursementCtrl = require(path.join(backend, 'src/controllers/disbursemen
 const returnFundCtrl = require(path.join(backend, 'src/controllers/returnFund.controller'))
 const eventCtrl = require(path.join(backend, 'src/controllers/event.controller'))
 const { getCategoryFinancials } = require(path.join(backend, 'src/services/calculations.service'))
-const { verifyLedger } = require(path.join(backend, 'src/utils/ledger'))
+const { verifyLedger, saveLedgerAnchor } = require(path.join(backend, 'src/utils/ledger'))
 const { notifyEventReminders } = require(path.join(backend, 'src/services/notification.service'))
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -366,6 +370,53 @@ test('the hash chain stays intact through real updates and flags a direct databa
   db.disbursements[0].amount = new Decimal('1500.00') // the disbursement edited outside the app
   result = await verifyLedger()
   assert.equal(result.status, 'TAMPERED')
+})
+
+test('a record added straight to the database is reported as having no ledger entry', async () => {
+  const { category } = setup()
+  await createDisbursement(category)
+  assert.equal((await verifyLedger()).status, 'INTACT')
+
+  db.disbursements.push({ ...db.disbursements[0], id: nextId++, reference: 'DIS-FORGED-1' }) // never went through the app
+  const result = await verifyLedger()
+  assert.equal(result.status, 'TAMPERED')
+  assert.deepEqual(result.unlinkedRecords.map((r) => r.label), ['Disbursement DIS-FORGED-1'])
+  assert.equal(result.tamperedLinks.length, 0, 'every existing link still checks out')
+})
+
+test('the copy kept outside the database catches history cut short, and is never overwritten by it', async () => {
+  const saved = new Map()
+  stub('src/services/storage.service.js', {
+    uploadFile: async (key, body) => { saved.set(key, body) },
+    downloadFile: async (key) => {
+      if (!saved.has(key)) throw new Error('NoSuchKey: The specified key does not exist.')
+      return saved.get(key)
+    },
+  })
+  process.env.R2_BUCKET = 'test'
+  process.env.R2_ACCOUNT_ID = 'test'
+  try {
+    const { category } = setup()
+    await createDisbursement(category)
+    const anchor = await saveLedgerAnchor()
+    assert.equal(anchor.entries, 2)
+    let result = await verifyLedger()
+    assert.equal(result.status, 'INTACT')
+    assert.equal(result.anchor.status, 'MATCHED')
+
+    db.auditLogs.pop() // the newest entry deleted, with its record
+    db.returnFunds.pop()
+    result = await verifyLedger()
+    assert.equal(result.status, 'TAMPERED')
+    assert.equal(result.anchor.status, 'MISMATCH')
+    assert.match(result.anchor.reasons.join(' '), /2 ledger entries existed .*; 1 of them remain/)
+
+    assert.equal(await saveLedgerAnchor(), null, 'the evidence is kept')
+    assert.equal(JSON.parse(saved.get('ledger-anchors/latest.json')).entries, 2)
+  } finally {
+    delete process.env.R2_BUCKET
+    delete process.env.R2_ACCOUNT_ID
+  }
 })
 
 // ── Archiving and manual returns ─────────────────────────────────────────────

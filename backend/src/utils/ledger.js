@@ -1,8 +1,8 @@
 const crypto  = require('crypto')
 const prisma  = require('../lib/prisma')
 const { logError } = require('./logger')
-const { emitToHashChain } = require('../realtime/socket')
 const { AUDIT_ACTION_LABELS } = require('./auditActions')
+const { formatDateTime } = require('./schedule')
 
 // ─── Which actions participate in the hash-chain ledger ───────────────────────
 const FINANCIAL_LEDGER_ACTIONS = new Set([
@@ -59,42 +59,6 @@ function safeParseDetails(raw) {
 function peso(value) {
   const n = parseFloat(value)
   return isFinite(n) ? `₱${n.toFixed(2)}` : `₱${value}`
-}
-
-// ─── Stamp ────────────────────────────────────────────────────────────────────
-
-// Called from writeAuditLog immediately after the row is created.
-// Non-financial actions return instantly.
-async function stampLedgerHash(auditLogId, action, auditLogRow) {
-  if (!FINANCIAL_LEDGER_ACTIONS.has(action)) return
-
-  try {
-    const last = await prisma.auditLog.findFirst({
-      where: {
-        action:      { in: [...FINANCIAL_LEDGER_ACTIONS] },
-        id:          { lt: auditLogId },
-        hash:        { not: null },
-      },
-      orderBy: { id: 'desc' },
-      select:  { hash: true },
-    })
-
-    const previousHash = last?.hash ?? GENESIS
-    const payload      = buildPayload(auditLogRow)
-    const hash         = computeHash(previousHash, payload)
-
-    await prisma.auditLog.update({
-      where: { id: auditLogId },
-      data:  { hash, previousHash },
-    })
-
-    // Lightweight signal only — tells authorized officers the chain has
-    // grown, so a manual re-verification may be worth running. The actual
-    // verification stays a manual, on-demand action (verifyLedger below).
-    emitToHashChain('ledger:new', { action, auditLogId })
-  } catch (err) {
-    logError('Stamp ledger hash failed', err)
-  }
 }
 
 // ─── Cross-reference checks ───────────────────────────────────────────────────
@@ -586,6 +550,163 @@ async function buildLogLookup() {
   }
 }
 
+// ─── Records with no ledger entry ─────────────────────────────────────────────
+// The chain check walks from each entry to its record; this walks the other
+// way, so a payment, disbursement, return fund, fund category or certificate
+// added straight to the database (or whose entry was never linked) is found.
+// Only records created after the chain's first entry are expected to have one.
+async function findUnlinkedRecords(financialLogs) {
+  if (financialLogs.length === 0) return []
+
+  const linked = {
+    payments: new Set(), disbursements: new Set(), returnFunds: new Set(),
+    certificates: new Set(), membershipCertificates: new Set(),
+    categoryIds: new Set(), categoryNames: new Set(), turnoverAmounts: new Set(),
+  }
+  for (const log of financialLogs) {
+    const details = safeParseDetails(log.details) ?? {}
+    const snap = details.snapshot ?? {}
+    if (log.action === 'PAYMENT_RECORDED') linked.payments.add(Number(snap.id ?? details.paymentId))
+    if (log.action === 'DISBURSEMENT_CREATED') linked.disbursements.add(snap.reference ?? details.reference)
+    if (log.action === 'RETURN_FUND_CREATED') linked.returnFunds.add(snap.reference ?? details.reference)
+    if (log.action === 'CERTIFICATE_ISSUED') linked.certificates.add(snap.publicId)
+    if (log.action === 'MEMBERSHIP_CERTIFICATE_ISSUED') linked.membershipCertificates.add(snap.certificateNumber ?? details.certificateNumber)
+    if (log.action === 'CATEGORY_UPDATED' && snap.id) linked.categoryIds.add(Number(snap.id))
+    if (log.action === 'CATEGORY_CREATED') {
+      for (const name of details.names ?? []) linked.categoryNames.add(`${details.semesterId ?? ''}|${name}`)
+    }
+    // Advancing the semester creates the Turnover Fund with the balance it carries.
+    if ((log.action === 'NEXT_SEMESTER_ACTIVATED' || log.action === 'SCHOOL_YEAR_ADVANCED') && details.carriedBalance != null) {
+      linked.turnoverAmounts.add(Number(details.carriedBalance).toFixed(2))
+    }
+  }
+
+  const since = { createdAt: { gte: financialLogs[0].createdAt } }
+  const [payments, disbursements, returnFunds, categories, certificates, membershipCertificates] = await Promise.all([
+    prisma.payment.findMany({ where: since, select: { id: true } }),
+    prisma.disbursement.findMany({ where: since, select: { reference: true } }),
+    prisma.returnFund.findMany({ where: since, select: { reference: true } }),
+    prisma.fundCategory.findMany({ where: since, select: { id: true, name: true, semesterId: true, isTurnoverFund: true, fixedAllocationAmount: true } }),
+    prisma.certificate.findMany({ where: since, select: { publicId: true, certificateNumber: true } }),
+    prisma.membershipCertificate.findMany({ where: since, select: { certificateNumber: true } }),
+  ])
+
+  const unlinked = []
+  const add = (type, label) => unlinked.push({ type, label, reason: `${label} has no entry in the hash-linked ledger: it was added directly in the database, or its entry was never linked.` })
+  for (const p of payments) if (!linked.payments.has(p.id)) add('PAYMENT', `Payment #${p.id}`)
+  for (const d of disbursements) if (!linked.disbursements.has(d.reference)) add('DISBURSEMENT', `Disbursement ${d.reference}`)
+  for (const r of returnFunds) if (!linked.returnFunds.has(r.reference)) add('RETURN_FUND', `Return Fund ${r.reference}`)
+  for (const c of categories) {
+    const known = c.isTurnoverFund
+      ? linked.turnoverAmounts.has(Number(c.fixedAllocationAmount ?? 0).toFixed(2))
+      : linked.categoryIds.has(c.id) || linked.categoryNames.has(`${c.semesterId}|${c.name}`) || linked.categoryNames.has(`|${c.name}`)
+    if (!known) add('FUND_CATEGORY', `Fund category "${c.name}"`)
+  }
+  for (const c of certificates) if (!linked.certificates.has(c.publicId)) add('CERTIFICATE', `Certificate ${c.certificateNumber ?? c.publicId}`)
+  for (const c of membershipCertificates) if (!linked.membershipCertificates.has(c.certificateNumber)) add('MEMBERSHIP_CERTIFICATE', `Membership certificate ${c.certificateNumber}`)
+  return unlinked
+}
+
+// ─── A copy of the chain's end, kept outside the database ─────────────────────
+// Someone with database access could delete the newest entries or rebuild the
+// whole chain, and every link would still check out. So the latest entry's id
+// and hash, and how many entries there were, are saved to Cloudflare R2 every
+// 15 minutes the chain grows; verification compares the chain against that copy.
+// Entries newer than the last copy are not covered by it, so keep this short.
+const ANCHOR_PATH = 'ledger-anchors/latest.json'
+const ANCHOR_INTERVAL_MS = 15 * 60 * 1000
+
+const anchorStorageReady = () => Boolean(process.env.R2_BUCKET && process.env.R2_ACCOUNT_ID)
+
+// null when no copy has been saved yet; throws when R2 can't be read.
+async function readLedgerAnchor() {
+  try {
+    const buffer = await require('../services/storage.service').downloadFile(ANCHOR_PATH)
+    return JSON.parse(buffer.toString('utf8'))
+  } catch (err) {
+    if (/NoSuchKey|does not exist|not found/i.test(err.message)) return null
+    throw err
+  }
+}
+
+// What the chain looks like against a saved copy: [] when it still extends it.
+function anchorMismatches(anchor, financialLogs) {
+  const savedOn = formatDateTime(anchor.savedAt)
+  const last = financialLogs.find((log) => log.id === anchor.lastId)
+  const upToAnchor = financialLogs.filter((log) => log.id <= anchor.lastId).length
+  const reasons = []
+  if (!last || last.hash !== anchor.lastHash) {
+    reasons.push(`The ledger no longer matches the copy saved outside the database on ${savedOn}: its history up to then was changed, cut short or rebuilt.`)
+  }
+  if (upToAnchor !== anchor.entries) {
+    reasons.push(`${anchor.entries} ledger entries existed on ${savedOn}; ${upToAnchor} of them remain.`)
+  }
+  return reasons
+}
+
+async function checkLedgerAnchor(financialLogs) {
+  if (!anchorStorageReady()) return { status: 'NOT_CONFIGURED', reasons: [] }
+  let anchor
+  try {
+    anchor = await readLedgerAnchor()
+  } catch (err) {
+    logError('Read ledger anchor', err)
+    return { status: 'UNAVAILABLE', reasons: [] }
+  }
+  if (!anchor) return { status: 'NONE', reasons: [] }
+  const reasons = anchorMismatches(anchor, financialLogs)
+  return { status: reasons.length ? 'MISMATCH' : 'MATCHED', savedAt: anchor.savedAt, entries: anchor.entries, reasons }
+}
+
+// Saves a new copy when the chain has grown, but never over a copy the chain
+// no longer matches: that copy is the evidence.
+async function saveLedgerAnchor() {
+  if (!anchorStorageReady()) return null
+  const financialLogs = await prisma.auditLog.findMany({
+    where:   { action: { in: [...FINANCIAL_LEDGER_ACTIONS] }, hash: { not: null } },
+    orderBy: { id: 'asc' },
+    select:  { id: true, hash: true },
+  })
+  const last = financialLogs.at(-1)
+  if (!last) return null
+
+  const previous = await readLedgerAnchor()
+  if (previous) {
+    if (previous.lastId === last.id && previous.lastHash === last.hash) return previous
+    const reasons = anchorMismatches(previous, financialLogs)
+    if (reasons.length) {
+      logError('Ledger anchor not updated: the chain no longer matches the saved copy', new Error(reasons.join(' ')))
+      return null
+    }
+  }
+
+  const anchor = { savedAt: new Date().toISOString(), entries: financialLogs.length, lastId: last.id, lastHash: last.hash }
+  const body = Buffer.from(JSON.stringify(anchor))
+  const { uploadFile } = require('../services/storage.service')
+  await uploadFile(ANCHOR_PATH, body, 'application/json')
+  await uploadFile(`ledger-anchors/${anchor.savedAt.slice(0, 10)}.json`, body, 'application/json')
+  return anchor
+}
+
+let anchorRunning = false
+const runLedgerAnchor = async () => {
+  if (anchorRunning) return
+  anchorRunning = true
+  try {
+    await saveLedgerAnchor()
+  } catch (err) {
+    logError('Save ledger anchor failed', err)
+  } finally {
+    anchorRunning = false
+  }
+}
+
+const startLedgerAnchorJob = () => {
+  if (!anchorStorageReady()) return
+  runLedgerAnchor()
+  setInterval(runLedgerAnchor, ANCHOR_INTERVAL_MS)
+}
+
 async function verifyLedger() {
   const lookup = await buildLogLookup()
   const financialLogs = await prisma.auditLog.findMany({
@@ -605,7 +726,9 @@ async function verifyLedger() {
   })
 
   if (financialLogs.length === 0) {
-    return { status: 'INTACT', totalLinks: 0, tamperedLinks: [], links: [] }
+    // An empty chain is only fine if no copy says entries once existed.
+    const anchor = await checkLedgerAnchor(financialLogs)
+    return { status: anchor.status === 'MISMATCH' ? 'TAMPERED' : 'INTACT', totalLinks: 0, tamperedLinks: [], links: [], unlinkedRecords: [], anchor }
   }
 
   let expectedPreviousHash = GENESIS
@@ -670,17 +793,23 @@ async function verifyLedger() {
     expectedPreviousHash = derivedHash
   }
 
+  const unlinkedRecords = await findUnlinkedRecords(financialLogs)
+  const anchor = await checkLedgerAnchor(financialLogs)
+
   return {
-    status:        hasTampered ? 'TAMPERED' : 'INTACT',
+    status:        hasTampered || unlinkedRecords.length > 0 || anchor.status === 'MISMATCH' ? 'TAMPERED' : 'INTACT',
     totalLinks:    links.length,
     tamperedLinks: links.filter(l => l.status === 'TAMPERED'),
     links,
+    unlinkedRecords,
+    anchor,
   }
 }
 
 module.exports = {
-  stampLedgerHash,
   verifyLedger,
+  saveLedgerAnchor,
+  startLedgerAnchorJob,
   buildLogLookup,
   FINANCIAL_LEDGER_ACTIONS,
   GENESIS,

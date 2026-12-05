@@ -23,6 +23,9 @@ passwords or secrets in this file.
   not. Use `prisma/seed-permissions.sql` in phpMyAdmin instead.
 - **The app connects to MySQL at `127.0.0.1:3306`**, never `localhost` or
   the `srvNNNN.hstgr.io` address (that one is only for Remote MySQL).
+- **Rate limits and sign-in lockouts are kept in the API's memory.** That is
+  fine while the API runs as one process, but every deploy or restart resets
+  them. Running several API processes would need them stored in the database.
 
 ## Prepare a maintenance copy (every time)
 
@@ -105,6 +108,50 @@ The API reads the password from the `DATABASE_URL` environment variable, so
 after changing it in **Databases → Management**, update `DATABASE_URL` in the
 Node.js environment variables and redeploy. Until then
 `/api/health/ready` returns `unavailable`.
+
+## Backups and restore
+
+Three things hold LITL's records. Keep a copy of each somewhere other than
+Hostinger and Cloudflare, owned by the organization (not by one officer), and
+remember the copies contain members' personal data: share them with as few
+people as possible.
+
+| What | Where it lives | How to copy it | How often |
+| --- | --- | --- | --- |
+| Database (members, payments, events, ledger) | Hostinger MySQL | phpMyAdmin → Export → Quick → SQL | Weekly, and before every migration |
+| Files (documents, certificates, photos, templates, ledger copies) | Cloudflare R2 bucket | Download the bucket with rclone (`rclone copy r2:BUCKET ./litl-r2-YYYY-MM-DD`) | Monthly |
+| Environment variable values | Hostinger Node.js settings | Keep them in a password manager the President and adviser can open | Whenever one changes |
+
+Hostinger also keeps its own backups (hPanel → **Backups**; how many and how
+often depends on the plan). They are a second line, not the plan: they live
+with the thing that might fail.
+
+### Restoring the database
+
+1. Create a new, empty database in **Databases → Management** (never import
+   over the live one).
+2. phpMyAdmin → select the new database → **Import** → choose the `.sql` file.
+3. Point `DATABASE_URL` at the new database in the Node.js environment
+   variables and redeploy.
+4. Check `/api/health/ready` says `{"status":"ready"}` and sign in once.
+5. Open **Hash Chain** and run verification. A restored database is older
+   than the copy of the chain saved in R2, so it reports that the chain does
+   not match the outside copy. That is expected after a restore: once the
+   records look right, delete `ledger-anchors/latest.json` from the R2 bucket
+   and a new copy is saved within 15 minutes. (The dated copies in
+   `ledger-anchors/` stay as history.)
+6. Write down what was restored, from which date, and why.
+
+### Restoring files
+
+Upload the saved folder back to the bucket with rclone
+(`rclone copy ./litl-r2-YYYY-MM-DD r2:BUCKET`). Files keep their paths, so
+the database's links to them work again.
+
+### Test it once
+
+Restore the latest export into a local MariaDB (XAMPP) and start the API
+against it. A backup that has never been restored is a guess.
 
 ## If student data leaks (data breach)
 

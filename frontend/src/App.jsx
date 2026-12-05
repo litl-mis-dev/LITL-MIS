@@ -11,6 +11,7 @@ import ProtectedRoute from './routes/ProtectedRoute'
 import PublicRoute from './routes/PublicRoute'
 
 import { authRoutes } from './routes/AuthRoutes'
+import { NotFound } from './pages/LegalPages'
 import { officersRoutes } from './routes/OfficersRoutes'
 import { memberRoutes } from './routes/MemberRoutes'
 import { OFFICER_ROLES, MEMBER_SIDE_ROLES, DEVELOPER_ROLE } from './utils/roles'
@@ -86,7 +87,7 @@ function App() {
         }
       />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
     </>
   )

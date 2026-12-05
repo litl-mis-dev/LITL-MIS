@@ -33,9 +33,11 @@ const authMiddleware = async (req, res, next) => {
     req.user = { id: user.id, role: user.role }
 
     // Using the site keeps you signed in: once the token is a day old it is
-    // replaced with a fresh 30-day one, so only 30 days without use end it.
+    // replaced with a fresh 30-day one, so only 30 days without use end it,
+    // up to the session's 90-day limit (a session from before that limit
+    // starts counting now).
     if (Math.floor(Date.now() / 1000) - decoded.iat >= SESSION_RENEW_AFTER_SECONDS) {
-      setAuthCookie(res, user)
+      setAuthCookie(res, user, decoded.signedInAt)
     }
 
     const viewAs = req.headers['x-view-as']

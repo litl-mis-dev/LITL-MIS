@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId, cloneElement, isValidElement } from "react";
 import { Link, useNavigate } from 'react-router-dom'
 import AuthHeader from '../../components/AuthHeader'
 import { registerUser, getPendingRegistration } from '../../services/auth.service'
@@ -20,13 +20,19 @@ const selectNormal = selectBase + " border-gray-300 focus:border-blue-500 focus:
 const selectError = selectBase + " border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100";
 
 function Field({ label, required, hint, error, children }) {
+  // Ties the label to a plain input or select, so screen readers announce it
+  // (a select has no placeholder to name it otherwise).
+  const fallbackId = useId();
+  const control = isValidElement(children) && typeof children.type === "string"
+    ? cloneElement(children, { id: children.props.id ?? fallbackId })
+    : children;
   return (
     <div className="mb-4">
-      <label className="block text-xs font-semibold text-gray-700 mb-1">
+      <label htmlFor={control !== children ? control.props.id : undefined} className="block text-xs font-semibold text-gray-700 mb-1">
         {label}
         {required ? <span className="text-red-500 ml-0.5">*</span> : <OptionalMark />}
       </label>
-      {children}
+      {control}
       {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
       {!error && hint && <p className="text-xs text-gray-400 mt-1">{hint}</p>}
     </div>
