@@ -138,7 +138,7 @@ with the thing that might fail.
    than the copy of the chain saved in R2, so it reports that the chain does
    not match the outside copy. That is expected after a restore: once the
    records look right, delete `ledger-anchors/latest.json` from the R2 bucket
-   and a new copy is saved within the hour. (The dated copies in
+   and a new copy is saved within 15 minutes. (The dated copies in
    `ledger-anchors/` stay as history.)
 6. Write down what was restored, from which date, and why.
 

@@ -611,9 +611,10 @@ async function findUnlinkedRecords(financialLogs) {
 // Someone with database access could delete the newest entries or rebuild the
 // whole chain, and every link would still check out. So the latest entry's id
 // and hash, and how many entries there were, are saved to Cloudflare R2 every
-// hour the chain grows; verification compares the chain against that copy.
+// 15 minutes the chain grows; verification compares the chain against that copy.
+// Entries newer than the last copy are not covered by it, so keep this short.
 const ANCHOR_PATH = 'ledger-anchors/latest.json'
-const ANCHOR_INTERVAL_MS = 60 * 60 * 1000
+const ANCHOR_INTERVAL_MS = 15 * 60 * 1000
 
 const anchorStorageReady = () => Boolean(process.env.R2_BUCKET && process.env.R2_ACCOUNT_ID)
 
