@@ -4,7 +4,7 @@ import { pageDetails } from "../data/officers/dashboardData";
 
 const APP_NAME = "LITL MIS";
 // The home page's title, the same as index.html's <title>.
-const HOME_TITLE = `${APP_NAME} · League of Information Technology Leaders`;
+const HOME_TITLE = `${APP_NAME} | League of Information Technology Leaders`;
 
 // Same names as each page's own heading.
 const PUBLIC_TITLES = {
@@ -41,14 +41,14 @@ function titleFor(pathname) {
     return PUBLIC_TITLES[`/${section ?? ""}`] ?? null;
 }
 
-// Gives every page its own browser-tab title ("Members List · LITL MIS"), so
+// Gives every page its own browser-tab title ("Members List | LITL MIS"), so
 // tabs, bookmarks, history and screen readers can tell pages apart.
 export default function PageTitle() {
     const { pathname } = useLocation();
     useEffect(() => {
         const title = titleFor(pathname);
         if (pathname === "/") document.title = HOME_TITLE;
-        else document.title = title ? `${title} · ${APP_NAME}` : APP_NAME;
+        else document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
     }, [pathname]);
     return null;
 }
