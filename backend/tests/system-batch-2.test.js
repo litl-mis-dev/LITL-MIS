@@ -252,6 +252,28 @@ test('session: a token under a day old is kept; an older one is renewed for anot
   assert.ok(Math.floor(Date.now() / 1000) - renewed.iat < 5, 'a new token')
 })
 
+test('session: a renewal keeps the original sign-in time, and a session ends 90 days after signing in', async () => {
+  reset()
+  const DAY = 24 * 60 * 60
+  const now = Math.floor(Date.now() / 1000)
+  const signedIn = (daysAgo) => jwt.sign(
+    { id: 2, role: 'MEMBER', tokenVersion: 0, signedInAt: now - daysAgo * DAY, iat: now - 3 * DAY },
+    process.env.JWT_SECRET, { expiresIn: '30d', algorithm: 'HS256' },
+  )
+
+  const renewed = await call(authMiddleware, { cookies: { 'LITL-MIS': signedIn(80) } })
+  assert.equal(renewed.status, 'next')
+  assert.equal(jwt.verify(renewed.res.cookiesSet[0].value, process.env.JWT_SECRET).signedInAt, now - 80 * DAY)
+
+  assert.equal((await call(authMiddleware, { cookies: { 'LITL-MIS': signedIn(91) } })).status, 401)
+
+  // A session from before the limit existed starts counting at its next renewal.
+  const legacy = await call(authMiddleware, { cookies: { 'LITL-MIS': tokenIssued(3 * DAY) } })
+  assert.equal(legacy.status, 'next')
+  const { signedInAt } = jwt.verify(legacy.res.cookiesSet[0].value, process.env.JWT_SECRET)
+  assert.ok(Math.abs(signedInAt - now) < 5)
+})
+
 test('session: logging out (tokenVersion bump) ends every copy, renewed or not', async () => {
   reset()
   users[1].tokenVersion = 1

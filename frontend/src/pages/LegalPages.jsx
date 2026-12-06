@@ -5,7 +5,8 @@ import "../assets/styles/LandingPage.css";
 
 // The public Privacy Notice (Data Privacy Act of 2012, RA 10173) and Terms and
 // Conditions. Both describe what the system actually does: keep them in step
-// when that changes, and update the page's "Last updated" date.
+// when that changes, and update the page's "Last updated" date. The "Page not
+// found" page shares their frame.
 const CONTACT_EMAIL = "cvsu13.litl@gmail.com";
 
 function ContactEmail() {
@@ -32,12 +33,33 @@ function LegalPage({ title, updated, children }) {
         <div className="verification-page__intro">
           <p className="landing-kicker">League of Information Technology Leaders</p>
           <h1>{title}</h1>
-          <p>Last updated: {updated}</p>
+          {updated && <p>Last updated: {updated}</p>}
         </div>
 
         <article className="privacy-page__content">{children}</article>
       </main>
     </div>
+  );
+}
+
+// Any address the site doesn't have. The host serves the app for every path,
+// so the page can't answer with a real 404; it asks search engines not to
+// index it instead.
+export function NotFound() {
+  useEffect(() => {
+    document.title = "Page not found · LITL MIS";
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex";
+    document.head.appendChild(robots);
+    return () => robots.remove();
+  }, []);
+
+  return (
+    <LegalPage title="Page not found">
+      <p>The page you are looking for does not exist or has moved. Check the address, or go to the home page.</p>
+      <p><Link to="/">Go to the home page</Link></p>
+    </LegalPage>
   );
 }
 

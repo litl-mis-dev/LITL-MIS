@@ -539,13 +539,8 @@ async function handleSaveAccess() {
                             <article
                                 key={item.id}
                                 className={`document-tile ${selectedItemId === item.id ? "document-tile--active" : ""}`}
-                                role="button"
-                                tabIndex={0}
                                 onClick={() => selectItem(item)}
                                 onDoubleClick={() => openItem(item)}
-                                onKeyDown={(event) => {
-                                    if (event.key === "Enter") selectItem(item);
-                                }}
                             >
                                 <button
                                     type="button"
@@ -613,7 +608,16 @@ async function handleSaveAccess() {
                                 <span className={`document-tile__icon document-tile__icon--${item.type}`}>
                                     {item.type === "folder" ? <FolderIcon /> : <FileIcon />}
                                 </span>
-                                <span className="document-tile__name">{item.name}</span>
+                                {/* The whole tile is clickable with a mouse; the name is the
+                                    button keyboards and screen readers use, so the tile itself
+                                    isn't a button holding other buttons. */}
+                                <button
+                                    type="button"
+                                    className="document-tile__name"
+                                    onClick={(event) => { event.stopPropagation(); selectItem(item); }}
+                                >
+                                    {item.name}
+                                </button>
                                 <span className="document-tile__meta">
                                     {item.type === "folder" ? "Folder" : item.fileType} | {item.updatedAt}
                                 </span>

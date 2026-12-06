@@ -501,6 +501,7 @@ export default function UserProfile({ variant = "member" }) {
                                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                                     <input
                                         type="text"
+                                        aria-label="Email"
                                         value={form.email}
                                         readOnly
                                         tabIndex={-1}
