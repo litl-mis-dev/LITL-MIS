@@ -15,17 +15,48 @@
        page's tab title is set by components/PageTitle.jsx; keep the home
        title here the same as HOME_TITLE there. Raise og-image.png's ?v= when
        the image changes: Facebook keeps old images by their address. -->
-  <title>LITL MIS · League of Information Technology Leaders</title>
+  <title>LITL MIS | League of Information Technology Leaders</title>
   <meta name="description" content="Official system of the League of Information Technology Leaders, CvSU Trece Martires City Campus: Management Information System." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="LITL MIS" />
-  <meta property="og:title" content="LITL MIS · League of Information Technology Leaders" />
+  <meta property="og:title" content="LITL MIS | League of Information Technology Leaders" />
   <meta property="og:description" content="Official system of the League of Information Technology Leaders, CvSU Trece Martires City Campus: Management Information System." />
   <meta property="og:image" content="https://litltrece.me/og-image.png?v=2" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="LITL logo and the name League of Information Technology Leaders" />
   <meta name="twitter:card" content="summary_large_image" />
+  <!-- Tells search engines who runs the site and the other names people search
+       for it by, and links it to LITL's Facebook page. -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://litltrece.me/#organization",
+          "name": "League of Information Technology Leaders",
+          "alternateName": ["LITL", "LITL MIS", "LITL CvSU Trece", "LITL Trece"],
+          "url": "https://litltrece.me/",
+          "logo": "https://litltrece.me/Logo.png",
+          "email": "cvsu13.litl@gmail.com",
+          "sameAs": ["https://www.facebook.com/LITLcvsu13/"],
+          "parentOrganization": {
+            "@type": "CollegeOrUniversity",
+            "name": "Cavite State University - Trece Martires City Campus"
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://litltrece.me/#website",
+          "name": "LITL MIS",
+          "alternateName": ["League of Information Technology Leaders", "LITL"],
+          "url": "https://litltrece.me/",
+          "publisher": { "@id": "https://litltrece.me/#organization" }
+        }
+      ]
+    }
+  </script>
   <style>
     html,
     body,

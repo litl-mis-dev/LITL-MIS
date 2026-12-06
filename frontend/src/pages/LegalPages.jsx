@@ -47,7 +47,7 @@ function LegalPage({ title, updated, children }) {
 // index it instead.
 export function NotFound() {
   useEffect(() => {
-    document.title = "Page not found · LITL MIS";
+    document.title = "Page not found | LITL MIS";
     const robots = document.createElement("meta");
     robots.name = "robots";
     robots.content = "noindex";
