@@ -325,13 +325,15 @@ const createEvent = async (req, res) => {
       details: { eventId: event.id, title: event.title }
     })
 
-    notifyEventCreated(event).catch((err) => logError('Notify event created', err))
-
     // Auto-create this event's certification folder under the current
-    // academic year's archive — officers never create this by hand.
+    // academic year's archive — officers never create this by hand. Made
+    // before the notifications start, so it isn't competing with them for a
+    // database connection; if it still fails, opening Certification makes it.
     await ensureEventCertificationFolder(event, req.user.id).catch((err) => {
       logError('Auto-create event certification folder', err)
     })
+
+    notifyEventCreated(event).catch((err) => logError('Notify event created', err))
 
     emitToAll('event:changed', { eventId: event.id, action: 'created' })
     applySchedule() // opens it right away if its start time has already come

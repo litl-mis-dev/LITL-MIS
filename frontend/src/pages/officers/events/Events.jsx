@@ -166,6 +166,28 @@ export default function Events() {
     useEffect(() => { fetchEvents(); }, [fetchEvents]);
     useEffect(() => () => clearScannerRestart(), []);
 
+    // An event's check-ins: the details' Attendees count and recent check-ins,
+    // and the scanner's sidebar. Include member so they show real names, not
+    // raw QR text.
+    const loadAttendance = useCallback(async (eventId) => {
+        try {
+            const data = await getAttendance(eventId);
+            const records = (data.attendances ?? []).map(a => ({
+                code:       a.qrCode,
+                member:     a.member ?? null,
+                checkedInAt: dates.formatTime(a.checkedInAt),
+                scannedAt:  new Date(a.checkedInAt).getTime(),
+            }));
+            setAttendanceRecords(prev => ({ ...prev, [eventId]: records }));
+        } catch { /* keep the attendance already shown; the next update reloads it */ }
+    }, []);
+
+    // Opening an event's details loads its check-ins too, not only opening
+    // its scanner: before, the Attendees count stayed at 0.
+    useEffect(() => {
+        if (isViewModalOpen && selectedEventId != null) loadAttendance(selectedEventId);
+    }, [isViewModalOpen, selectedEventId, loadAttendance]);
+
     // ── Real-time ────────────────────────────────────────────────────────────
     // New events, edits, and archiving appear instantly. Attendance changes
     // for the currently-open event refresh just that event's attendance list
@@ -177,15 +199,7 @@ export default function Events() {
             const eventId = payload?.eventId;
             if (eventId == null) return;
             if (eventId !== selectedEventId && eventId !== scanningEventId) return;
-            getAttendance(eventId).then((data) => {
-                const records = (data.attendances ?? []).map(a => ({
-                    code:       a.qrCode,
-                    member:     a.member ?? null,
-                    checkedInAt: dates.formatTime(a.checkedInAt),
-                    scannedAt:  new Date(a.checkedInAt).getTime(),
-                }));
-                setAttendanceRecords(prev => ({ ...prev, [eventId]: records }));
-            }).catch(() => {});
+            loadAttendance(eventId);
         };
         socket.on('event:changed', handleEventChange);
         socket.on('attendance:changed', handleAttendanceChange);
@@ -193,7 +207,7 @@ export default function Events() {
             socket.off('event:changed', handleEventChange);
             socket.off('attendance:changed', handleAttendanceChange);
         };
-    }, [selectedEventId, scanningEventId, fetchEvents]);
+    }, [selectedEventId, scanningEventId, fetchEvents, loadAttendance]);
 
     // ── Scanner lifecycle ─────────────────────────────────────────────────────
     useEffect(() => {
@@ -366,18 +380,7 @@ export default function Events() {
         setScanResult(""); setScannerError(""); setScannerStatus("");
         setScannerSessionKey(k => k + 1);
         setIsScannerOpen(true);
-
-        try {
-            const data = await getAttendance(eventId);
-            // Include member so the sidebar shows real names, not raw QR text
-            const records = (data.attendances ?? []).map(a => ({
-                code:       a.qrCode,
-                member:     a.member ?? null,
-                checkedInAt: dates.formatTime(a.checkedInAt),
-                scannedAt:  new Date(a.checkedInAt).getTime(),
-            }));
-            setAttendanceRecords(prev => ({ ...prev, [eventId]: records }));
-        } catch { /* keep the attendance already shown; the next update reloads it */ }
+        await loadAttendance(eventId);
     }
 
     function handleQrScan(decodedText) {
@@ -619,7 +622,7 @@ export default function Events() {
                                 <div><dt>Proponent</dt><dd>{selectedEvent.Proponent}</dd></div>
                                 <div><dt>Budget</dt><dd>{formatBudget(selectedEvent.budget)}{selectedEvent.disbursement && ` · ${selectedEvent.disbursement.reference}`}</dd></div>
                                 <div><dt>Access</dt><dd>{selectedEvent.access.join(", ")}</dd></div>
-                                <div><dt>Attendees</dt><dd>{selectedAttendance.length}</dd></div>
+                                <div><dt>Attendees</dt><dd>{attendanceRecords[selectedEvent.id]?.length ?? selectedEvent.attendanceCount ?? 0}</dd></div>
                                 {selectedEvent.googleFormUrl && (
                                     <div><dt>Google Form</dt><dd><a className="event-link" href={selectedEvent.googleFormUrl} target="_blank" rel="noreferrer">Open form</a></dd></div>
                                 )}

@@ -140,8 +140,22 @@ function formatCertificate(cert) {
 // with per-folder certificate counts, in one shot — the whole tree the officer
 // sees. A semester shows once it has been activated (or already holds event
 // folders), so the 2nd Semester appears only after it is activated.
+//
+// An event whose folder couldn't be made when it was created (the database
+// refused the connection on 11 Dec 2026) gets it here, so no event is left
+// without a folder.
+async function createMissingEventFolders(actorId) {
+  const events = await prisma.event.findMany({ where: { certificationFolder: null } })
+  for (const event of events) {
+    await ensureEventCertificationFolder(event, actorId).catch((err) => {
+      logError('Create missing event certification folder', err, { eventId: event.id })
+    })
+  }
+}
+
 const getTree = async (req, res) => {
   try {
+    await createMissingEventFolders(req.user.id)
     const archives = await prisma.certificationArchive.findMany({
       orderBy: { schoolYear: 'desc' },
       include: {
