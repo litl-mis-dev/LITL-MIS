@@ -64,9 +64,10 @@ export default function Certification() {
 
   useEffect(() => { loadTree(); }, [loadTree]);
 
-  // Real-time: issuing or revoking a certificate updates the records live
-  // for other authorized officers — refresh the tree, and the open event
-  // folder if that's the event that changed.
+  // Real-time: issuing or revoking a certificate, or adding or editing an
+  // event (each event gets its own folder), updates the records live for
+  // other authorized officers — refresh the tree, and the open event folder
+  // if that's the event that changed.
   useEffect(() => {
     const socket = getSocket();
     const handler = (payload) => {
@@ -77,7 +78,11 @@ export default function Certification() {
       }
     };
     socket.on('certificate:changed', handler);
-    return () => socket.off('certificate:changed', handler);
+    socket.on('event:changed', handler);
+    return () => {
+      socket.off('certificate:changed', handler);
+      socket.off('event:changed', handler);
+    };
     // Re-subscribes when the open folder changes, which is all refreshEventFolder reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadTree, activeEventFolder]);

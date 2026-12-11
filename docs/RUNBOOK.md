@@ -23,6 +23,11 @@ passwords or secrets in this file.
   not. Use `prisma/seed-permissions.sql` in phpMyAdmin instead.
 - **The app connects to MySQL at `127.0.0.1:3306`**, never `localhost` or
   the `srvNNNN.hstgr.io` address (that one is only for Remote MySQL).
+- **The database takes only a few connections per account.** The API uses at
+  most 5 (`src/lib/prisma.js`) and tries a query again when the database
+  briefly refuses it. With more, a burst of notifications got "Can't reach
+  database server". To change the number, add `?connection_limit=N` to
+  `DATABASE_URL`; that wins over the default.
 - **Rate limits and sign-in lockouts are kept in the API's memory.** That is
   fine while the API runs as one process, but every deploy or restart resets
   them. Running several API processes would need them stored in the database.

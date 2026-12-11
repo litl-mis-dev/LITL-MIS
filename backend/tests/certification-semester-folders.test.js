@@ -53,6 +53,8 @@ const fakePrisma = {
   },
   event: {
     findUnique: async ({ where }) => byId(db.events, where.id),
+    // Only the query getTree makes: events that have no folder yet.
+    findMany: async () => db.events.filter((e) => !db.folders.some((f) => f.eventId === e.id)),
   },
   certificate: {
     findUnique: async ({ where }) => db.certificates.find((c) => c.certificateNumber === where.certificateNumber) ?? null,
@@ -133,6 +135,22 @@ test('a new event goes into the semester that is active when it is created', asy
   assert.equal(db.folders.find((f) => f.eventId === itWeek.id).semesterId, first.id)
   assert.equal(db.folders.find((f) => f.eventId === seminar.id).semesterId, second.id)
   assert.equal(db.archives.length, 1, 'both semesters share one academic year folder')
+})
+
+test('an event whose folder could not be made when it was created gets one when Certification opens', async () => {
+  const first = addSemester('2026-2027', 'FIRST', { isActive: true })
+  await createEvent('IT Week 2026')
+  // On 11 Dec 2026 the database refused the folder step, so this event was saved without one.
+  const missed = addEvent('General Assembly')
+  assert.equal(db.folders.some((f) => f.eventId === missed.id), false)
+
+  const [archive] = await getTree()
+  const titles = archive.semesters.find((s) => s.id === first.id).eventFolders.map((f) => f.title)
+  assert.deepEqual(titles.sort(), ['General Assembly', 'IT Week 2026'])
+  assert.equal(db.folders.filter((f) => f.eventId === missed.id).length, 1)
+
+  await getTree()
+  assert.equal(db.folders.filter((f) => f.eventId === missed.id).length, 1, 'opening it again makes no second folder')
 })
 
 test('the tree is Academic Year → Semester → Event; the 2nd Semester shows only once activated', async () => {

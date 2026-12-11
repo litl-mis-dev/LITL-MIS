@@ -41,8 +41,9 @@ async function createNotification({ userId, type, title: rawTitle, message, link
 
 // Users are notified this many at a time. Notifying everyone at once (a write
 // and a push lookup per user, all in parallel) ran the database out of
-// connections and lost notifications for the rest.
-const NOTIFY_BATCH_SIZE = 25
+// connections and lost notifications for the rest; 25 at a time still did
+// on 11 Dec 2026. Matches the database connection limit (lib/prisma.js).
+const NOTIFY_BATCH_SIZE = 5
 
 async function createNotificationForUsers(userIds, data) {
   for (let i = 0; i < userIds.length; i += NOTIFY_BATCH_SIZE) {
