@@ -251,29 +251,28 @@ export default function Audit() {
 
       <section className="audit-grid">
         <div className="card audit-review-card">
+          {/* The title and its toolbar share one row; the description runs
+              under both, so it no longer squeezes the filter onto a second
+              line. A narrow window moves the toolbar under the title. */}
           <div className="card__header audit-review-card__header">
             <div>
               <h2 className="card__title">Automated Audit Review</h2>
               {schoolYear && <p className="card__sub">Academic Year {schoolYear}</p>}
-              <p className="card__sub">
-                Disbursement and return fund records are listed here automatically for Auditor
-                review.
-                {!canAuditFinancials &&
-                  " You have view-only access — only the Auditor (Senator for Audit, VP, or President) can change a record's status."}
-              </p>
             </div>
-            <div className="member-list-actions">
-              <button type="button" className="btn btn--outline btn--sm" disabled={loading || actioningId !== null || Boolean(pendingReview)} aria-busy={loading} onClick={fetchAuditItems}>Refresh</button>
-              <label className="member-search">
-                <span className="sr-only">Search audit records</span>
-                <input
-                  type="search" maxLength={LIMITS.search}
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Search records"
-                  aria-label="Search audit records"
-                />
-              </label>
+            <div className="audit-toolbar">
+              <div className="audit-toolbar__actions">
+                <button type="button" className="btn btn--outline btn--sm" disabled={loading || actioningId !== null || Boolean(pendingReview)} aria-busy={loading} onClick={fetchAuditItems}>Refresh</button>
+                <label className="member-search">
+                  <span className="sr-only">Search audit records</span>
+                  <input
+                    type="search" maxLength={LIMITS.search}
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Search records"
+                    aria-label="Search audit records"
+                  />
+                </label>
+              </div>
               <div className="audit-filter" aria-label="Filter audit records by status">
                 {FILTERS.map((filter) => (
                   <button
@@ -290,8 +289,12 @@ export default function Audit() {
               </div>
             </div>
           </div>
+          <p className="card__sub audit-review-card__description">
+            Disbursement and return fund records are listed here automatically for Auditor
+            review.
+          </p>
 
-          {error && <p className="settings-message settings-message--error" role="alert">{error}</p>}
+          {error &&<p className="settings-message settings-message--error" role="alert">{error}</p>}
           <div className="table-wrapper">
             <table className="data-table audit-table">
               <thead>

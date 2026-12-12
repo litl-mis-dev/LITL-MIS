@@ -548,17 +548,20 @@ export default function MembersList({ compact = false }) {
                                     <span>Download Membership Cards</span>
                                 </button>
                             )}
-                            <button
-                                type="button"
-                                className="btn btn--outline"
-                                onClick={handleDownloadMembersList}
-                                disabled={loading || isDownloadingList}
-                                aria-busy={isDownloadingList}
-                                title="Download the Members List as a PDF (follows the Year Level and Section filters)"
-                            >
-                                <DownloadIcon />
-                                <span>{isDownloadingList ? "Generating PDF…" : "Download Members List"}</span>
-                            </button>
+                            {/* Edit access to the Member List only, like the membership cards. */}
+                            {canManageMemberList && (
+                                <button
+                                    type="button"
+                                    className="btn btn--outline"
+                                    onClick={handleDownloadMembersList}
+                                    disabled={loading || isDownloadingList}
+                                    aria-busy={isDownloadingList}
+                                    title="Download the Members List as a PDF (follows the Year Level and Section filters)"
+                                >
+                                    <DownloadIcon />
+                                    <span>{isDownloadingList ? "Generating PDF…" : "Download Members List"}</span>
+                                </button>
+                            )}
                             {/* Sending reminder emails is a Financial-module action
                                 (the backend authorizes it purely on FINANCIAL EDIT),
                                 so it must depend only on that module's permission —

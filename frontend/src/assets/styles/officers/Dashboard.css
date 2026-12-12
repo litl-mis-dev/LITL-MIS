@@ -3733,6 +3733,16 @@ button {
 .audit-summary__top,
 .audit-review-card__header {
   align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.audit-review-card__header > div:first-child {
+  flex: 0 0 auto;
+}
+
+.audit-review-card__description {
+  margin: 0 0 14px;
 }
 
 .audit-summary__top {
@@ -3790,9 +3800,37 @@ button {
   overflow: auto;
 }
 
+/* Refresh, search and the status filter on one line, beside the title. When
+   that doesn't fit, the whole line moves under the title; only a window too
+   narrow even for that puts the filter under search. */
+.audit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  /* About the line's full width (Refresh, a 214px search, the filter), so
+     it stays beside the title only when it fits there without wrapping. */
+  flex: 1 1 720px;
+  min-width: 0;
+}
+
+.audit-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 300px;
+}
+
+.audit-toolbar__actions .member-search {
+  flex: 1 1 auto;
+  min-width: 170px;
+}
+
 .audit-filter {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   gap: 6px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -3810,6 +3848,7 @@ button {
   font: inherit;
   font-size: 12px;
   font-weight: 850;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     color 160ms ease,
@@ -5051,6 +5090,12 @@ button {
     padding-right: 0;
   }
 
+  /* The table runs to the card's edge; the header keeps the usual gap. */
+  .audit-review-card__header,
+  .audit-review-card__description {
+    padding-right: 24px;
+  }
+
   .profile-grid {
     grid-template-columns: 1fr;
   }
@@ -5275,6 +5320,24 @@ button {
   .audit-filter__button {
     flex: 0 0 auto;
     white-space: nowrap;
+  }
+
+  .audit-toolbar {
+    flex-basis: 100%;
+  }
+
+  /* Phones give the card its padding back, so no extra gap here. */
+  .audit-review-card__header,
+  .audit-review-card__description {
+    padding-right: 0;
+  }
+
+  .audit-toolbar__actions {
+    flex-basis: 100%;
+  }
+
+  .audit-toolbar__actions .member-search {
+    min-width: 0;
   }
 
   .dash__title {
