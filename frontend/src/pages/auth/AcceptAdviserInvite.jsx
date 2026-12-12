@@ -4,7 +4,8 @@ import AuthHeader from '../../components/AuthHeader'
 import { acceptAdviserInvite, lookupAdviserInvite } from '../../services/adviser.service'
 import '../../assets/styles/auth/LoginOTP.css'
 import RequiredMark from '../../components/ui/RequiredMark.jsx'
-import { formatPersonName, SUFFIX_OPTIONS } from '../../utils/formInputs.js'
+import { formatPersonName, passwordErrors, SUFFIX_OPTIONS } from '../../utils/formInputs.js'
+import { PasswordFields } from './Registration'
 import CharCount from '../../components/ui/CharCount.jsx'
 import OptionalMark from '../../components/ui/OptionalMark.jsx'
 import { LIMITS } from '../../utils/fieldLimits.js'
@@ -26,6 +27,7 @@ export default function AcceptAdviserInvite() {
   const [invite, setInvite] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState({ firstName: '', lastName: '', suffix: '', sex: '', password: '', confirmPassword: '' })
+  const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -49,10 +51,10 @@ export default function AcceptAdviserInvite() {
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
-    if (form.password !== form.confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
+    // Registration's password checks and messages (formInputs.js).
+    const errors = passwordErrors(form)
+    setFieldErrors(errors)
+    if (Object.keys(errors).length) return
     setIsSubmitting(true)
     try {
       const data = await acceptAdviserInvite({ token, ...form })
@@ -118,17 +120,9 @@ export default function AcceptAdviserInvite() {
                   ))}
                 </div>
               </fieldset>
-              <label className="field">
-                <span>Password<RequiredMark /></span>
-                <input type="password" value={form.password} onChange={update('password')} required maxLength={LIMITS.password} autoComplete="new-password" />
-              </label>
-              <label className="field">
-                <span>Confirm password<RequiredMark /></span>
-                <input type="password" value={form.confirmPassword} onChange={update('confirmPassword')} required maxLength={LIMITS.password} autoComplete="new-password" />
-              </label>
-              <p className="text-xs text-gray-500">
-                At least 8 characters, with an uppercase letter, a lowercase letter, a number and a special character.
-              </p>
+              {/* The same password fields as Registration (Registration.jsx): show/hide,
+                  strength meter, requirements checklist and match check. */}
+              <PasswordFields data={form} setData={setForm} errors={fieldErrors} setErrors={setFieldErrors} />
 
               <button aria-busy={isSubmitting} type="submit" className="primary-button" disabled={isSubmitting}>
                 {isSubmitting ? 'Creating account…' : 'Create my account'}
